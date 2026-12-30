@@ -1,0 +1,284 @@
+'use strict';
+/* =====================================================================
+   REŻYSER: scenariusz filmu. Każdy rozdział to funkcja, którą czyta się
+   z góry na dół: pokaż kadr, powiedz zdanie, poczekaj na widza.
+   ===================================================================== */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('ziarno.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('ziarno.' + k, JSON.stringify(v)); } catch (e) { } } };
+let L = store.get('jezyk') ?? ((navigator.language || 'pl').toLowerCase().startsWith('pl') ? 0 : 1);
+
+/* ---------- teksty i liczby ---------- */
+const nbsp = s => L ? s : s.replace(/(^|[\s(„])([aiouwzAIOUWZ]) /g, '$1$2\u00a0');
+const fill = (s, v) => nbsp(s.replace(/\{(\w+)\}/g, (_, k) => { const x = v && v[k]; return typeof x === 'function' ? x() : x ?? ''; }));
+const TOUCH = matchMedia('(pointer:coarse)').matches, tr = (key, v) => fill((TOUCH && TX[key + '_t'] || TX[key])[L], v); // na telefonie: palec zamiast kursora
+const num = (n, d = 0) => n.toLocaleString(L ? 'en-GB' : 'pl-PL', { maximumFractionDigits: d, useGrouping: 'always' });
+const form = (n, a, b, c) => n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? b : c;
+const UN = { s: [['sekunda', 'sekundy', 'sekund'], 'second'], m: [['minuta', 'minuty', 'minut'], 'minute'], h: [['godzina', 'godziny', 'godzin'], 'hour'], d: [['dzień', 'dni', 'dni'], 'day'], y: [['rok', 'lata', 'lat'], 'year'] };
+const count = (n, u) => num(n) + '\u00a0' + (L ? UN[u][1] + (n === 1 ? '' : 's') : form(n, ...UN[u][0]));
+const YEAR = 31557600;
+const span = s => s < 60 ? count(Math.floor(s), 's') : s < 3600 ? count(Math.floor(s / 60), 'm') : s < 86400 ? count(Math.floor(s / 3600), 'h') : s < YEAR ? count(Math.floor(s / 86400), 'd') : count(Math.floor(s / YEAR), 'y');
+
+/* ---------- czas filmu: czekanie, płynne zmiany, przerywanie ---------- */
+const CANCEL = Symbol('przerwane'); let run = 0, clock = 0, waits = [], tweens = [], skip = false, act = false, mode = '', deepOn = false;
+const until = fn => new Promise((res, rej) => waits.push({ fn, res, rej }));
+const wait = s => { const e = clock + s; return until(() => clock >= e); };
+const beat = s => { skip = false; const e = clock + s; return until(() => clock >= e || skip); };
+const ease = (k, to, dur, shape = t => t * t * (3 - 2 * t)) => { tweens = tweens.filter(w => w.k !== k); const w = { k, a: S[k], b: to, t: 0, dur, shape }; tweens.push(w); return { done: () => until(() => w.t >= 1) }; };
+const press = () => { act = false; mode = 'press'; cv.focus?.(); return until(() => act).then(() => { mode = ''; hint(); }); };
+function abort() { const w = waits; waits = []; tweens = []; for (const x of w) x.rej(CANCEL); }
+
+/* ---------- napisy ---------- */
+const line = $('line'), hintEl = $('hint'); let cur = null, curHint = null, lineOut = 0;
+const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+function hush() { line.classList.remove('on'); cur = null; lineOut = performance.now(); }
+const quote = t => (L ? '“' : '„') + t + '”', said = c => c.kid ? quote(tr(c.key)) : tr(c.key, c.v);
+async function show(key, v, kid = false) {
+  if (line.classList.contains('on')) { hush(); } const left = .6 - (performance.now() - lineOut) / 1000; if (left > 0) await wait(left);
+  cur = { key, v, kid }; line.classList.toggle('kid', kid); put(line, said(cur)); line.classList.add('on');
+}
+async function say(key, v, extra = 0) { await show(key, v); await beat(1.9 + tr(key, v).length * .06 + extra); }
+function hint(key, v, call = true) { if (!key) { hintEl.classList.remove('on'); curHint = null; return; } curHint = { key, v }; hintEl.classList.toggle('call', call); put(hintEl, tr(key, v)); hintEl.classList.add('on'); }
+
+/* ---------- kadry ---------- */
+async function enter(shapeId, v, dur, cut) {
+  if (cut) { pool.from = pool.to = shapeId; pool.t = 1; look(v, 0); m.sx = m.x; m.sy = m.y; ease('dim', 1, 1.4); return; }
+  if (reduce) dur = Math.min(dur, 2.5);
+  if (pool.to !== shapeId) { await until(() => pool.t >= 1); pool.from = pool.to; pool.to = shapeId; pool.t = 0; pool.dur = dur; }
+  look(v, dur);
+}
+const more = id => { $('more').dataset.id = id; $('more').classList.add('on'); };
+
+/* ---------- to, co film pamięta o widzu ---------- */
+const born = performance.now(); let flake = null, years = 0, dove = false, touched = false;
+const lived = () => (performance.now() - born) / 1000;
+
+/* =====================================================================  Rozdziały  */
+/* Historię popycha ciekawość: rozdział kończy się, gdy widz zada następne pytanie (q). */
+let first = true;
+const CH = [
+  { id: 'ogien', snd: 'cisza', shape: FOREST, view: 'czern', pre: {}, async go(cut) {
+    years = 0; dove = false; flake = null;
+    if (cut) await enter(FOREST, 'czern', 0, true);
+    if (first) { first = false; await beat(2.2); } else await say('slowo');
+    const q = store.get('pytanie'); if (q && q.q) hint('czeka', { q: q.q }, false);
+    await say('swiatlo', 0, q ? 2 : 0); hint('h_iskra'); await press();
+    S.strike = 0; S.strikeK = .8; Snd.strike(.7); await wait(1.5); hint('h_jeszcze'); await press();
+    hush(); S.strike = 0; S.strikeK = 1.35; Snd.strike(1.1); await wait(.32);
+    Snd.ignite(); Snd.set('ogien'); ease('fire', 1.2, .7); ease('reveal', 1, 7, t => t * t * (2 - t)); await wait(.9); ease('fire', 1, 2.5); await wait(.8); look('ogien', 8); await wait(5.4);
+    look('blisko', 8); await say('usiadz', 0, 1); await question('p_grzeje', true); look('zar', 9); await wait(1.6);
+    more('ogien'); hint('h_dalej'); await say('cieplo', 0, .3); await say('lato', 0, .5);
+  } },
+  { id: 'platek', q: 'p_snieg', snd: 'platek', shape: FLAKE, view: 'platek', pre: { reveal: 1, fire: 1 }, async go(cut) {
+    flake = new Flake(); flData.fill(0); sendFlake(flake); S.flT = 0; S.melt = 0; touched = false;
+    await enter(FLAKE, 'platek', 6.5, cut); await wait(cut ? 2.2 : 3.4); await say('platek'); await show('inny'); await beat(1.8);
+    hint('h_platek'); $('axis').classList.add('on'); grow = { t: 0, note: 0, seed: Math.random() * 1e3, d: .8 };
+    await until(() => flake.rad >= 104); grow = null; $('axis').classList.remove('on'); hint(); hush(); await wait(1.2);
+    await say('ramiona'); more('platek'); await say(touched ? 'ten' : 'ten2', 0, 1.2); await show('zniknie'); await wait(.8); ease('melt', .8, 4.4); Snd.drop(); await wait(3.6);
+  } },
+  { id: 'ziarno', q: 'p_zniknal', snd: 'ziarno', shape: FOREST, view: 'blisko', pre: { reveal: 1, fire: .55 }, async go(cut) {
+    S.reveal = 1; S.fire = .55; S.seed = 0; S.ash = 0; S.plant = 0; S.strikeK = 0; if (!cut) ease('melt', 1, 1); await enter(FOREST, 'blisko', 5.5, cut); await wait(cut ? 2.2 : 3.6);
+    await say('woda', 0, .3); ease('fire', 0, 7, t => t); ease('ash', 1, 9, t => t * t); await wait(.6); await say('gasnie', 0, 1); more('ziarno'); look('ziarnko', 6.5); ease('seed', 1, 5); await wait(2.4); await show('zostalo'); await beat(4.2); hint('h_posadz'); await press();
+    S.ring = 0; ease('plant', 1, 1.4); Snd.plant(); await wait(.7); await say('czas', 0, .5);
+  } },
+  { id: 'neutrina', q: 'p_noc', snd: 'neutrina', shape: FOREST, view: 'neutrina', pre: { reveal: 1, seed: 1, plant: 1, ash: 1 }, async go(cut) {
+    S.seed = 1; S.plant = 1; S.fire = 0; S.ash = 1; await enter(FOREST, 'neutrina', 6.5, cut); await wait(cut ? 2.2 : 2.6); await say('noc'); await show('spod'); await beat(2.6); hint('h_neu');
+    let held = 0; mode = 'hold'; each = dt => { const on = m.down || held > 1.6; if (m.down) held += dt; part = held / 1.6; S.neu += ((on ? 1 : 0) - S.neu) * (1 - Math.pow(on ? .12 : .3, dt)); };
+    await until(() => held > 1.6); mode = ''; hint(); more('neutrina'); await say('miliardy', 0, .5); await show('szklo'); await wait(1.2); hint('licznik', { n: () => num(65e9 * lived()) }, false); await beat(6);
+  }, async out() { hint(); each = null; ease('neu', 0, 2.5); } },
+  { id: 'galaktyka', q: 'p_gwiazdy', snd: 'galaktyka', shape: GALAXY, view: 'galaktyka', pre: { reveal: 1, seed: 1, plant: 1, ash: 1 }, async go(cut) {
+    await wait(cut ? 0 : 1.8); await enter(GALAXY, 'galaktyka', 7, cut); await wait(cut ? 2.2 : 1.2); await say('zostawmy', 0, 1.2); if (!cut) await wait(1);
+    await say('slonca', 0, .5); more('galaktyka'); await say('sto', 0, .5); look('ziarenko', 6.5); await wait(2.5); await say('cieple', 0, 2);
+  } },
+  { id: 'siec', q: 'p_dalej', snd: 'siec', shape: WEB, view: 'siec', pre: {}, async go(cut) {
+    await enter(WEB, 'siec', 7, cut); await wait(cut ? 2.2 : 4.2); await say('galaktyka', 0, 1.6); more('siec'); await say('liczyc', 0, .5); await wait(.8); await say('male', 0, .8); await say('ale', 0, 1.2);
+  } },
+  { id: 'grawitacja', q: 'p_trzyma', snd: 'grawitacja', shape: SPACE, view: 'siatka', pre: {}, async go(cut) {
+    S.mass = 0; S.sat = .22; S.wave = 0; await enter(SPACE, 'siatka', 6.5, cut); await wait(cut ? 2.2 : 3.6); await say('grawitacja', 0, .3); await show('siatka'); await beat(6); hint('h_masa');
+    mode = 'hold'; each = dt => { if (m.down) S.mass = Math.min(1, S.mass + dt / 4.2); part = S.mass; Snd.mass(S.mass); }; await until(() => S.mass >= 1); each = null; mode = ''; hint(); Snd.plant();
+    await say('wygina', 0, .5); more('grawitacja'); await say('dookola', 0, .8); ease('wave', 1, 2.5); await say('zegarki', 0, 2.5);
+  } },
+  { id: 'dziura', q: 'p_ciezkie', snd: 'dziura', shape: HOLE, view: 'dziura', pre: {}, async go(cut) {
+    S.dive = 0; if (!cut) { S.mass = 1; await ease('mass', 2, 3.4, t => t * t).done(); } await enter(HOLE, 'dziura', 5.5, cut); await wait(cut ? 2.2 : 3.8); await say('dziura', 0, .4); await show('przyda'); more('dziura'); await beat(3.5);
+    dive = { T: 0, you: 0, they: 0, ev: -1, evAt: -9, rate: 1 }; mode = 'hold'; $('clocks').classList.add('on'); hint('h_nurkuj');
+    await until(() => dive.T <= 0 && dive.they > YEAR && dive.done); mode = ''; hint(); years = Math.floor(dive.they / YEAR); dove = true; dive = null; Snd.dive(0, 0);
+    await say('zegar', 0, .8);
+  }, async out() { $('clocks').classList.remove('on'); dive = null; Snd.dive(0, 0); S.dive = 0; } },
+  { id: 'fala', q: 'p_male', snd: 'fala', shape: WAVE, view: 'fala', pre: {}, async go(cut) {
+    S.obs = 0; S.wave = 0; S.hits = 0; S.kind = 0; flight[0] = 2; await enter(WAVE, 'fala', 6.5, cut); await wait(cut ? 2.2 : 3.6); await say('czastki'); await show('dziwne'); await beat(3.4);
+    await volley(0, 420, 'h_sniezki'); await say('kupki', 0, .4);
+    ease('hits', 0, 1.1); hush(); await wait(1); await enter(TRUNKS, 'pnie', 5.5); await wait(2.4); S.hits = 0; await show('jedna'); await beat(2.6); await volley(1, 5000, 'h_czastki'); await say('paski', 0, .8); more('fala');
+    ease('wave', 1, 3); await say('fale', 0, 1.2); await say('naraz', 0, .6); hush(); hint('h_fala');
+    let since = 0; light = true; each = dt => { const seen = S.obs > .5, k = seen ? 2 : 1; if (k !== S.kind) { S.kind = k; S.hits = 0; } S.hits = Math.min(5000, S.hits + dt * (300 + S.hits * 1.2)); if (S.obs > .8) since += dt; part = since / 2.6; if (flight[0] >= 1) aim(k); flight[0] = Math.min(1, flight[0] + dt / .55); };
+    mode = 'find'; await until(() => since > 2.6); mode = ''; hint(); await say('slad', 0, 1.2); await say('spor'); await say('wolno', 0, .5);
+  }, async out() { light = false; each = null; flight[0] = 2; } },
+  { id: 'slonecznik', q: 'p_kwiat', snd: 'slonecznik', shape: FLOWER, view: 'slonecznik', pre: {}, async go(cut) {
+    const goal = m.x > 0 ? -.34 : .34; let slack = .035, t = 0; S.lock = 0; S.arm = -1; S.ang = 137.50776 + angleOff(m.x - goal, slack); await enter(FLOWER, 'slonecznik', 6.5, cut); await wait(cut ? 2.2 : 3.8);
+    await say('porzadek'); await show('pestka'); await beat(3.4); mode = 'find'; const d = () => tr(m.x < goal ? 'prawo' : 'lewo');
+    let ok = 0; each = dt => { t += dt; slack = Math.min(.14, .035 + Math.max(0, t - 8) * .006); const off = angleOff(m.x - goal, slack), k = 1 - Math.pow(.02, dt), far = Math.abs(m.x - goal); S.ang += (137.50776 + off - S.ang) * k; ok = Math.abs(S.ang - 137.50776) < .06 ? ok + dt : 0; Snd.error(Math.abs(S.ang - 137.50776)); // im dłużej szukasz, tym łatwiej trafić
+      part = clamp(1 - far / 1.2); part *= part; const h = off === 0 ? 'k_goraco' : far > .42 ? 'k_zimno' : 'k_cieplo'; if (!curHint || curHint.key !== h) hint(h, { d }); };
+    await until(() => ok > .55); each = null; mode = ''; Snd.error(0); S.ang = 137.50776; hint(); Snd.find(); ease('lock', 1, 4.2); await say('jest', 0, 1.2);
+    more('slonecznik'); await show('policz'); await wait(1); for (const n of [55, 89]) { S.armN = n; S.arm = 0; hint('ile', { n: () => clamp(Math.floor(S.arm * 2) + 1, 1, n) }, false); hintEl.classList.add('big'); ease('arm', n / 2 + 4, n === 55 ? 5.2 : 6.6, t => t); await until(() => S.arm >= n / 2 + 4); await wait(.3); }
+    S.arm = -1; hint(); await wait(.4); hintEl.classList.remove('big'); await say('spirale', 0, .5); await say('luz', 0, .4);
+  } },
+  { id: 'powrot', q: 'p_ziarno', snd: 'powrot', shape: TREE, view: 'powrot', pre: {}, async go(cut) {
+    const y = years || 100, fallen = y >= 400, T = fallen ? FALLEN : TREE, goal = fallen ? clamp((y - 385) / 110, .3, 1) : Math.max(.13, 1 - Math.exp(-y / 48)); S.fallen = fallen; S.age = fallen ? .02 : .03; S.plant = 0; S.arm = -1; S.ang = 137.50776; S.lock = 1;
+    await enter(T, fallen ? 'las' : 'powrot', 6.5, cut); await wait(cut ? 1.2 : 4.6);
+    ease('age', goal, fallen ? 9 : 5 + 5 * goal, t => 1 - Math.pow(1 - t, 2.2)); await wait(1.4); await say('minelo', { m: () => span(lived()), y: () => count(y, 'y') }, 1);
+    if (goal > .5 || fallen) Snd.theme(0, .2, .7); more('powrot'); await say(fallen ? 'upadlo' : y < 30 ? 'mlode' : 'stare', 0, 1); await say('skladniki', 0, .8); await say('punkty', { N: () => num(N), d: () => tr(fallen ? 'd_las' : 'd_drzewo') }, .5);
+    look('pytanie', 9); await say('pyta', 0, 1.2); await say('przestaja', 0, .8); Snd.set('koniec'); await say('niemusisz', 0, 1.6); await show('pytanie'); await wait(1); panel('ask', true); if (!LITE) $('q').focus({ preventScroll: true });
+    await until(() => planted); panel('ask', false); S.ring = 9; ease('plant', 1, 4.6); await wait(4.1); S.ring = 0; Snd.plant(); await wait(.5); Snd.theme(1, .13, .5); await show('posadzone'); hint('zostaje', 0, false); await wait(1.5); panel('end', true); $('card').hidden = !flake; await until(() => false);
+  } }
+];
+let grow = null, dive = null, light = false, each = null, planted = false, part = 0, thrown = null, STEP = 1 / 60;
+const angleOff = (x, slack) => Math.sign(x) * (Math.abs(x) < slack ? 0 : Math.pow(Math.abs(x) - slack, 1.45) * 13); // im bliżej celu, tym dokładniej
+
+/* Pytanie: przycisk, na który czeka cały film. Kliknięte zostaje na ekranie, aż padnie odpowiedź. */
+const next = $('next'); let curAsk = null, askAt = 0;
+function askText() { next.replaceChildren(quote(tr(curAsk.key))); if (curAsk.help) { const s = document.createElement('small'); s.textContent = tr('h_pytaj'); next.append(s); } }
+async function question(key, help) { hint(); await wait(.35); curAsk = { key, help }; askText(); next.classList.add('on'); Snd.ask(); askAt = clock; act = false; mode = 'ask'; idleAsk(curAsk).catch(() => {}); await until(() => act); mode = ''; curAsk = null; next.classList.remove('on'); Snd.yes(); await show(key, 0, true); }
+
+async function idleAsk(a) { await wait(8); if (curAsk === a && !a.help) { a.help = true; askText(); } } // kto się zawahał, dostaje podpowiedź
+
+/* Rzucanie przez przerwy w murze: kilka razy sam widz, potem leci już samo, coraz szybciej. */
+function aim(k) { const i = Math.min(HITS - 1, S.hits + Math.random() * 30 | 0), x = hit.x[k][i]; flight[0] = 0; flight[1] = x; flight[2] = hit.y[i]; flight[3] = Math.sign(x) || 1; }
+async function volley(kind, goal, key) {
+  S.kind = kind; S.hits = 0; flight[0] = 2; const v = thrown = { want: 0, n: 0, idle: 0, auto: 0, dur: kind ? 1.7 : 1.05 }, NEED = 5; hint(key); mode = 'throw';
+  each = dt => { part = v.n / NEED; v.idle += dt; if (flight[0] < 1) { flight[0] = Math.min(1, flight[0] + dt / v.dur); if (flight[0] >= 1 && !v.auto) { S.hits++; Snd.hit(kind); } }
+    if (v.auto) { v.auto += dt; S.hits = Math.min(goal, NEED + goal * Math.pow(v.auto / 5.5, 2.4)); v.dur = .4; if (flight[0] >= 1 && S.hits < goal) { aim(kind); Snd.hit(kind); } return; }
+    if (v.idle > 5) v.want = 1; if (flight[0] >= 1) { if (v.n >= NEED) { v.auto = .01; mode = ''; hint(); hush(); } else if (v.want > 0) { v.want = 0; v.idle = 0; v.n++; aim(kind); const i = S.hits | 0; flight[1] = hit.x[kind][i]; flight[2] = hit.y[i]; flight[3] = Math.sign(flight[1]) || 1; Snd.toss(kind); } } };
+  await until(() => S.hits >= goal && flight[0] >= 1); each = null; flight[0] = 2; await wait(.5);
+}
+const panel = (id, on) => { const e = $(id); if (on) { e.classList.add('in'); void e.offsetWidth; e.classList.add('on'); } else { e.classList.remove('on'); setTimeout(() => { if (!e.classList.contains('on')) e.classList.remove('in'); }, 1200); } document.body.classList.toggle('typing', on && id === 'ask'); };
+
+let ch = 0;
+function clean() { hush(); hint(); next.classList.remove('on'); curAsk = null; part = 0; thrown = null; hintEl.classList.remove('big'); panel('ask', false); panel('end', false); for (const id of ['axis', 'clocks', 'more']) $(id).classList.remove('on'); grow = dive = each = null; light = planted = false; mode = ''; act = skip = false; Snd.fire(0); }
+async function play(i, boot) {
+  ++run; abort(); if (!boot) { clean(); ch = i; mark(); peek(4); $('more').classList.remove('on'); }
+  try {
+    if (!boot) { ease('dim', 0, .5, t => t); await wait(.55); const d = S.dim; Object.assign(S, S0, CH[i].pre); S.dim = d; }
+    for (let k = i; k < CH.length; k++) { if (k > i) { await question(CH[k].q); if (CH[k - 1].out) await CH[k - 1].out(); } else if (k > 0) await show(CH[k].q, 0, true);
+      ch = k; $('more').classList.remove('on'); mark(); peek(4); Snd.set(CH[k].snd); await CH[k].go(k === i); }
+  } catch (e) { if (e !== CANCEL) { console.error(e); throw e; } }
+}
+
+/* ---------- każda klatka ---------- */
+function frame(dt) {
+  const w = deepOn ? .25 : 1, fd = deepOn ? 0 : dt; clock += fd; STEP = fd; S.t += dt * w; S.snowT += dt * w * S.snowV; S.holeT += dt * w * (1 + 2.5 * S.dive); S.strike += fd; S.ring += fd * .42;
+  const ez = 1 - Math.pow(.02, dt), px = reduce ? .25 : 1; m.sx += (m.x * px - m.sx) * ez; m.sy += (m.y * px - m.sy) * ez;
+  if (pool.t < 1) pool.t = Math.min(1, pool.t + fd / pool.dur); if (pool.t >= 1) pool.from = pool.to; if (cam.t < 1) cam.t = Math.min(1, cam.t + fd / cam.dur);
+  if (fd) {
+    for (const t of tweens) { t.t = Math.min(1, t.t + fd / t.dur); S[t.k] = t.a + (t.b - t.a) * t.shape(t.t); } tweens = tweens.filter(t => t.t < 1);
+    if (each) each(fd); if (grow) growStep(fd); else if (flake && S.flT > 0 && S.flT < flake.t + 900) S.flT += fd * 150; if (dive) diveStep(fd); lampStep(fd); if (pool.to === SPACE || pool.from === SPACE) spaceStep(fd);
+    const due = waits.filter(x => x.fn()); if (due.length) { waits = waits.filter(x => !due.includes(x)); for (const x of due) x.res(); }
+  }
+  if (curHint && curHint.v) put(hintEl, tr(curHint.key, curHint.v)); if (cur && cur.v) put(line, said(cur));
+  Snd.fire(pool.to === FOREST ? S.fire : pool.to === FLAKE && pool.t < 1 ? 1 - pool.t : 0); Snd.tick(); dimNow += ((deepOn ? .3 : 1) - dimNow) * (1 - Math.pow(.03, dt)); const d = S.dim; S.dim = d * dimNow; draw(); S.dim = d; cue(dt);
+}
+let dimNow = 1;
+
+/* ---------- pierścień przy kursorze: „tu coś zrobisz” i ile już zrobione ---------- */
+const ringEl = $('cue'), arc = $('arc'); let cueA = 0, cueP = 0;
+function cue(dt) { const on = !deepOn && ['press', 'hold', 'throw', 'find'].includes(mode); cueA += ((on ? 1 : 0) - cueA) * (1 - Math.pow(.02, dt)); if (cueA < .01) { if (ringEl.style.opacity !== '0') ringEl.style.opacity = '0'; cueP = 0; return; }
+  cueP += (clamp(mode === 'press' ? 0 : part) - cueP) * (1 - Math.pow(.001, dt)); const beatK = m.down && mode === 'hold' ? .86 : 1 + .08 * Math.sin(clock * 3.4), x = m.on ? (m.x + 1) / 2 * innerWidth : innerWidth * .56, y = m.on ? (m.y + 1) / 2 * innerHeight : innerHeight * .45;
+  ringEl.style.opacity = cueA.toFixed(3); ringEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${beatK.toFixed(3)})`; arc.style.strokeDashoffset = (100 - 100 * cueP).toFixed(1); }
+
+function growStep(dt) { // płatek: kursor prowadzi go przez suche i wilgotne warstwy chmury
+  grow.t += dt; const wob = (noise(grow.t * .8, grow.seed) - .5) * .5, auto = .5 + .75 * Math.sin(grow.t * .9 + grow.seed) * .7, want = clamp((touched ? .5 + m.x * .62 : auto) + wob * .55); grow.d += (want - grow.d) * (1 - Math.pow(.05, dt));
+  const goal = 104 * Math.pow(clamp(grow.t / 14), .92); for (let i = 0, t0 = performance.now(); i < 9 && flake.rad < goal && performance.now() - t0 < 6; i++) flake.step(grow.d); sendFlake(flake);
+  S.flT = Math.max(S.flT, flake.t - 20 + Math.min(20, grow.t * 60)); if (flake.rad > grow.note + 3) { grow.note = flake.rad; Snd.freeze(grow.d); } $('dry').style.opacity = 1 - .75 * grow.d; $('wet').style.opacity = .25 + .75 * grow.d;
+}
+
+/* Czarna dziura. T to czas nurkowania; tempo rośnie wykładniczo od zwykłego do 22 lat na sekundę. */
+const G0 = 1.0174, G1 = .6 * YEAR;
+const paceAt = T => T <= 6 ? G0 * Math.pow(G1 / G0, T / 6) : Math.min(22 * YEAR, G1 * Math.pow(2, (T - 6) / 2.6));
+const tall = y => { const h = 36 * Math.pow(1 - Math.exp(-y / 55), 1.25); return h < 1 ? Math.max(1, Math.round(h * 100)) + '\u00a0cm' : num(h, h < 10 ? 1 : 0) + '\u00a0m'; };
+function diveStep(dt) {
+  const q = dive, down = m.down && !q.stop; if (down) { q.T += dt; q.done = false; } else q.T = Math.max(0, Math.min(q.T, 6 + Math.max(0, q.T - 6) * Math.pow(.02, dt)) - dt * 1.9);
+  q.rate = paceAt(q.T); q.you += dt; q.they += dt * q.rate; const y = q.they / YEAR; S.dive = clamp(q.T <= 6 ? q.T / 6 * .82 : .82 + .18 * (1 - Math.exp(-(q.T - 6) / 7)));
+  if (y > 470) q.stop = true; Snd.dive(S.dive, q.rate / YEAR);
+  let e = -1; while (e + 1 < KRONIKA.length && KRONIKA[e + 1][0] <= y) e++; if (e > q.ev && clock - q.evAt > 1.7) { q.ev = e; q.evAt = clock; q.due = clock + .4; line.classList.remove('on'); }
+  if (q.due && clock >= q.due) { q.due = 0; TX._k = KRONIKA[q.ev].slice(1); cur = { key: '_k' }; put(line, tr('_k')); line.classList.add('on'); }
+  if (q.T <= 0 && y >= 1) q.done = true; part = Math.min(1, y);
+  const key = q.stop ? 'dosc' : down ? (y >= 400 ? 'pusc_las' : y >= 1 ? 'pusc' : q.T > 1.2 ? 'spi' : 'h_nurkuj') : y >= 1 ? 'wraca' : 'h_nurkuj'; if (!curHint || curHint.key !== key) hint(key, { w: () => tall(dive ? dive.they / YEAR : 1) }, key !== 'wraca' && key !== 'dosc');
+  put($('ca'), span(q.you)); put($('cb'), span(q.they));
+}
+
+function spaceStep(dt) { // satelita leci, a zegary na siatce tykają: bliżej masy wolniej
+  const M = Math.min(1, S.mass), out = M < .6 && (S.sat < .24 || S.sat > .88); S.sat = (S.sat + dt / 11 * (out ? 2.6 : 1)) % 1; S.clkA += dt * 3; S.clkB += dt * 3 * M;
+}
+
+function lampStep(dt) { // latarka: czy światło kursora pada na przerwy między pniami
+  let want = 0; if (light && ray && m.on) { const s = -ray.o[2] / ray.d[2], lx = ray.o[0] + ray.d[0] * s, ly = ray.o[1] + ray.d[1] * s, k = 1 - Math.pow(.004, dt); lamp[0] += (lx - lamp[0]) * k; lamp[1] += (clamp(ly, .2, 4) - lamp[1]) * k; lamp[2] = .8; if (Math.abs(lx) < 3 && ly > -1.4 && ly < 3.6) want = 1; }
+  S.obs += (want - S.obs) * (1 - Math.pow(.05, dt)); if (pool.to === TRUNKS) Snd.obs(S.obs);
+}
+
+/* =====================================================================  Widz  */
+function wake() { if (!Snd.live) { try { Snd.init(); const n = CH[ch].snd; Snd.set(''); Snd.set(n); } catch (e) { console.warn(e); } } }
+function tap() { if (mode === 'press' || mode === 'ask' && clock - askAt > .4) act = true; else if (mode === 'throw') { if (thrown) thrown.want = 1; } else if (mode === '') skip = true; }
+next.onclick = () => { wake(); next.blur(); tap(); };
+const place = e => { m.x = e.clientX / innerWidth * 2 - 1; m.y = e.clientY / innerHeight * 2 - 1; m.on = true; }; let at0 = 0, xy0 = [0, 0];
+addEventListener('pointermove', e => { if (grow && Math.hypot(e.movementX || 0, e.movementY || 0) > 1) touched = true; place(e); if (e.clientY > innerHeight * .84 || e.clientY < innerHeight * .1) peek(2.5); });
+cv.addEventListener('pointerdown', e => { place(e); m.down = true; at0 = performance.now(); xy0 = [e.clientX, e.clientY]; if (grow) touched = true; });
+for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { m.down = false; });
+cv.addEventListener('click', e => { wake(); if (performance.now() - at0 < 450 && Math.hypot(e.clientX - xy0[0], e.clientY - xy0[1]) < 14) tap(); });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape') return deep(false); if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'ArrowRight') { wake(); mode === 'ask' ? tap() : jump(ch + 1); } else if (e.key === 'ArrowLeft') { wake(); jump(ch - 1); } else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON' && !deepOn) { e.preventDefault(); wake(); m.down = true; if (!e.repeat) tap(); } });
+addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') m.down = false; });
+const jump = i => { if (i >= 0 && i < CH.length) { deep(false); play(i); } };
+
+const nav = $('nav'); let peekT = 0; const peek = s => { nav.classList.add('on'); clearTimeout(peekT); peekT = setTimeout(() => nav.classList.remove('on'), s * 1000); };
+ROZDZIALY.forEach((_, i) => { const b = document.createElement('button'); b.onclick = () => { wake(); b.blur(); jump(i); }; nav.append(b); });
+const mark = () => [...nav.children].forEach((b, i) => b.setAttribute('aria-current', i === ch));
+
+function deep(on) { if (on === deepOn) return; deepOn = on; const d = $('deep'); if (on) { facts(); d.scrollTop = 0; } d.classList.toggle('on', on); document.body.classList.toggle('deep', on); $('text').style.opacity = on ? 0 : ''; $('text').style.transition = 'opacity .6s'; if (on) $('close').focus({ preventScroll: true }); else { $('close').blur(); m.down = false; } }
+function facts() { const box = $('facts'); box.textContent = ''; for (const [a, b, c, d] of GLEBIEJ[$('more').dataset.id] || []) { const x = document.createElement('article'), h = document.createElement('h2'), p = document.createElement('p'); h.textContent = nbsp(L ? b : a); p.textContent = nbsp(L ? d : c); x.append(h, p); box.append(x); } }
+$('more').onclick = () => deep(true); $('close').onclick = () => deep(false); $('deep').addEventListener('click', e => { if (e.target === $('deep') || e.target === $('facts')) deep(false); });
+
+$('ask').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if (!q) { $('q').focus(); return; } store.set('pytanie', { q, lata: years, kiedy: new Date().toISOString() }); wake(); $('q').blur(); planted = true; });
+$('again').onclick = () => { $('q').value = ''; play(0); }; $('snd').onclick = () => { const was = Snd.live; wake(); if (was || !Snd.on) Snd.mute(); words(); }; $('lang').onclick = () => { L = 1 - L; store.set('jezyk', L); words(); };
+$('card').onclick = card;
+
+function words() {
+  document.documentElement.lang = L ? 'en' : 'pl'; document.title = tr('tytul'); [...nav.children].forEach((b, i) => { b.textContent = ROZDZIALY[i][L]; b.setAttribute('aria-label', ROZDZIALY[i][L]); });
+  for (const [id, k] of Object.entries({ more: 'glebiej', close: 'zamknij', lang: 'jezyk', la: 'uciebie', lb: 'wlesie', dry: 'sucho', wet: 'wilgotno', plant: 'zasadz', sign: 'podpis', card: 'karta', again: 'odnowa' })) $(id).textContent = tr(k);
+  $('snd').textContent = tr(Snd.live && Snd.on ? 'cisza' : 'dzwiek'); $('q').placeholder = tr('pole'); $('q').setAttribute('aria-label', tr('pole')); if (cur) put(line, said(cur)); if (curAsk) askText(); if (curHint) put(hintEl, tr(curHint.key, curHint.v)); if (deepOn) facts();
+}
+
+/* ---------- pamiątka: płatek widza jako obrazek ---------- */
+function card() {
+  if (!flake) return; const w = 1200, h = 1500, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), g = x.createRadialGradient(w / 2, 600, 40, w / 2, 700, 1050); g.addColorStop(0, '#10222f'); g.addColorStop(.6, '#070d14'); g.addColorStop(1, '#04070b'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  const f = flake, W = f.W, ice = i => f.when[i] ? f.s[i] : 0, sc = 4.35, rot = Math.PI / 6; x.globalCompositeOperation = 'lighter';
+  for (const i of f.cells) { if (!f.when[i]) continue; const q = i % W - 128, r = (i / W | 0) - 128, gx = ice(i + 1) - ice(i - 1), gy = (ice(i + W) - ice(i - W) - .5 * gx) * 1.155, a = (q + r / 2) * sc, b = r * .866 * sc, px = w / 2 + a * Math.cos(rot) - b * Math.sin(rot), py = 610 + a * Math.sin(rot) + b * Math.cos(rot);
+    const nz = 1 / Math.hypot(gx * 1.15, gy * 1.15, 1), cold = Math.pow(Math.max(0, (gx * .5 - gy * .62) * nz + .56 * nz), 3), warm = Math.pow(Math.max(0, (-gx * .72 + gy * .5) * nz + .3 * nz), 3), v = .13 + .8 * cold + .25 * (1 - nz);
+    x.fillStyle = `rgba(${Math.round(mix(120, 235, cold) + 90 * warm)},${Math.round(mix(180, 246, cold) + 20 * warm)},${Math.round(255 - 110 * warm)},${clamp(v + warm * .4)})`; x.beginPath(); x.arc(px, py, sc * .62, 0, TAU); x.fill(); }
+  x.globalCompositeOperation = 'source-over'; x.textAlign = 'center'; const font = s => `${s}px "Sitka Display","Iowan Old Style","Palatino Linotype",Georgia,serif`; x.fillStyle = '#e9e4d8'; x.font = font(50); x.fillText(tr('k_platek'), w / 2, 1262); x.fillStyle = '#ffb45e'; x.font = font(38);
+  const y = years; if (y) x.fillText(y >= 400 ? tr('k_upadlo') : tr('k_drzewo', { y: count(y, 'y') }), w / 2, 1330); x.fillStyle = '#93a0a4'; x.font = font(28); x.fillText(new Date().toLocaleDateString(L ? 'en-GB' : 'pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }), w / 2, 1420);
+  c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = L ? 'my-snowflake.png' : 'moj-platek.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png'); return c;
+}
+
+/* ---------- pętla: najwyżej 60 kl./s; gdy karta nie nadąża, spada rozdzielczość, nie płynność.
+   Jednorazowa czkawka nic nie zmienia, a po 12 spokojnych sekundach ostrość wraca (najwyżej 4 razy, żeby nie falowała). ---------- */
+let last = 0, fc = 0, ft = 0, weak = 0, good = 0, raises = 0; const stat = { fps: 0 }, BUDGET = budget;
+function loop(now) {
+  requestAnimationFrame(loop); const d = now - last; if (d < 1000 / 60 - 2.8) return; last = now; if (document.hidden) return;
+  if (d < 100) { fc++; ft += d; if (ft > 1500) { stat.fps = fc / ft * 1000; if (stat.fps < 48) { good = 0; if (++weak > 1) { weak = 0; budget = Math.max(.6e6, budget * .8); resize(); } } else { weak = 0; good = stat.fps > 57 ? good + 1 : 0; if (good > 7 && raises < 4 && budget < BUDGET && pool.t >= 1) { good = 0; raises++; budget = Math.min(BUDGET, budget / .8); resize(); } } fc = ft = 0; } }
+  frame(Math.min(d, 60) / 1000);
+}
+document.addEventListener('visibilitychange', () => Snd.sleep(document.hidden)); addEventListener('resize', () => { if (gl && rt.length) resize(); });
+
+(async () => {
+  const t0 = performance.now(), breath = () => new Promise(r => setTimeout(r, 0)); words(); const fail = t => { put(line, t); line.classList.add('on'); }; if (!gl) return fail(tr('brak'));
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (ch) return; cur = { key: 'slowo' }; put(line, tr('slowo')); line.classList.add('on'); })); await new Promise(r => setTimeout(r, 120));
+  try {
+    initGL(); resize(); const path = [FOREST, FLAKE, FOREST, GALAXY, WEB, SPACE, HOLE, WAVE, TRUNKS, FLOWER, TREE], pairs = [[FOREST, FOREST]]; for (let i = 1; i < path.length; i++) { pairs.push([path[i - 1], path[i]], [path[i], path[i]]); } pairs.push([FLOWER, FALLEN], [FALLEN, FALLEN]);
+    order(FOREST, FOREST); await breath(); const T = {}, time = async (n, f) => { const a = performance.now(); const r = await f(); T[n] = Math.round(performance.now() - a); await breath(); return r; };
+    upload(FOREST, await time('las', makeForest)); for (const p of pairs) order(...p);
+    const later = [[FLAKE, makeFlake], [GALAXY, makeGalaxy], [WEB, makeWeb], [SPACE, makeSpace], [HOLE, makeHole], [WAVE, makeWave], [TRUNKS, makeTrunks], [FLOWER, makeFlower], [TREE, makeTree], [FALLEN, makeFallen]]; for (const [i, f] of later) upload(i, await time(f.name, f));
+    const lens = new Float32Array(LW * LH * LD); for (let i = 0; i < LD; i++) await time('lens' + i, () => lensTable(lensR(i), lens, i * LW * LH)); sendLens(lens);
+    const t1 = performance.now(); for (const p of pairs) { const q = order(...p); while (!ready(q) && performance.now() - t0 < 2e4) await new Promise(r => setTimeout(r, 15)); finish(q); }
+    window.film = { S, m, stat, gl, pool, cam, play, jump, frame, T, card, Snd, deep, get ch() { return ch; }, get clock() { return clock; }, get dive() { return dive; }, get flake() { return flake; }, set years(v) { years = v; }, get years() { return years; }, get size() { return [W, H]; }, get mode() { return mode; }, shaderMs: Math.round(performance.now() - t1), loadMs: Math.round(performance.now() - t0) };
+    frame(0); requestAnimationFrame(loop); cv.classList.add('on'); const h = parseInt(location.hash.slice(1)); if (h > 0 && h < CH.length) { first = false; play(h); } else play(0, true);
+  } catch (e) { console.error(e); fail(String(e.message || e).slice(0, 300)); }
+})();
