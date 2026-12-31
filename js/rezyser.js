@@ -59,9 +59,8 @@ const CH = [
   { id: 'ogien', snd: 'cisza', shape: FOREST, view: 'czern', pre: {}, async go(cut) {
     years = 0; dove = false; flake = null;
     if (cut) await enter(FOREST, 'czern', 0, true);
-    if (first) { first = false; await beat(2.2); } else await say('slowo');
-    const q = store.get('pytanie'); if (q && q.q) hint('czeka', { q: q.q }, false);
-    await say('swiatlo', 0, q ? 2 : 0); hint('h_iskra'); await press();
+    if (first) { first = false; await beat(.8); } else await say('slowo');
+    const q = store.get('pytanie'); if (q && q.q) { hint('czeka', { q: q.q }, false); await say('swiatlo', 0, 2); } else { await show('swiatlo'); await beat(1.5); } hint('h_iskra'); await press();
     S.strike = 0; S.strikeK = .8; Snd.strike(.7); await wait(1.5); hint('h_jeszcze'); await press();
     hush(); S.strike = 0; S.strikeK = 1.35; Snd.strike(1.1); await wait(.32);
     Snd.ignite(); Snd.set('ogien'); ease('fire', 1.2, .7); ease('reveal', 1, 7, t => t * t * (2 - t)); await wait(.9); ease('fire', 1, 2.5); await wait(.8); look('ogien', 8); await wait(5.4);
@@ -326,18 +325,27 @@ document.addEventListener('visibilitychange', () => Snd.sleep(document.hidden));
 /* Adres z nazwą prowadzi prosto do rozdziału, np. #dziura. Numery to adresy z pierwszej wersji filmu: dalej działają. */
 const OLD = ['ogien', 'platek', 'ziarno', 'neutrina', 'galaktyka', 'siec', 'grawitacja', 'dziura', 'fala', 'slonecznik', 'powrot'], chapterAt = h => CH.findIndex(c => c.id === (OLD[h] || h));
 
+/* Postęp ładowania: ile zwykle trwa każda część (w milisekundach). Kiełek rusza przed częścią i rośnie tak długo, ile ona potrwa. */
+const COST = { las: 220, makeFlake: 60, makeSolar: 190, makeGalaxy: 520, makeFlight: 285, makeAtom: 485, makeWeb: 1110, makeSpace: 105, makeHole: 155, makeWave: 180, makeTrunks: 55, makeFlower: 90, makeTree: 200, makeFallen: 250, lens: 75, shaders: 350 }, COSTS = Object.values(COST).reduce((a, b) => a + b);
+let grown = 0, pace = 1;
+function sprout(n) { // n: nazwa części, która się właśnie zaczyna
+  const c = COST[n] || 0, p0 = grown / COSTS; grown += c; const p = grown / COSTS, box = $('load'), stem = box.querySelector('.stem'); stem.style.transitionDuration = Math.max(.12, c * pace / 1000).toFixed(2) + 's'; stem.style.transform = `scaleY(${p.toFixed(3)})`;
+  box.querySelectorAll('.leaf').forEach((l, i) => l.classList.toggle('on', p0 > [.46, .73][i])); box.setAttribute('aria-valuenow', Math.round(p * 100)); put(box.querySelector('p'), tr(p < .13 ? 'l_las' : p < .8 ? 'l_gwiazdy' : 'l_chwilka'));
+  return c < 150 ? 0 : new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); }); // długa część: najpierw niech przeglądarka to narysuje
+}
+
 (async () => {
-  const t0 = performance.now(), breath = () => new Promise(r => setTimeout(r, 0)); words(); const fail = t => { put(line, t); line.classList.add('on'); }; if (!gl) return fail(tr('brak'));
+  const t0 = performance.now(), breath = () => new Promise(r => setTimeout(r, 0)); words(); const fail = t => { $('load').classList.add('off'); put(line, t); line.classList.add('on'); }; if (!gl) return fail(tr('brak'));
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
   requestAnimationFrame(() => requestAnimationFrame(() => { if (ch) return; cur = { key: 'slowo' }; put(line, tr('slowo')); line.classList.add('on'); })); await new Promise(r => setTimeout(r, 120));
   try {
     initGL(); resize(); const path = [FOREST, FLAKE, FOREST, SOLAR, GALAXY, FLIGHT, GALAXY, WEB, SPACE, HOLE, ATOM, WAVE, TRUNKS, FLOWER, TREE], pairs = [[FOREST, FOREST]]; for (let i = 1; i < path.length; i++) { pairs.push([path[i - 1], path[i]], [path[i], path[i]]); } pairs.push([FLOWER, FALLEN], [FALLEN, FALLEN]);
-    order(FOREST, FOREST); await breath(); const T = {}, time = async (n, f) => { const a = performance.now(); const r = await f(); T[n] = Math.round(performance.now() - a); await breath(); return r; };
+    order(FOREST, FOREST); await breath(); const T = {}, time = async (n, f) => { await sprout(n); const a = performance.now(); const r = await f(); T[n] = Math.round(performance.now() - a); if (COST[n] > 150) pace = clamp(T[n] / COST[n], .3, 8); await breath(); return r; };
     upload(FOREST, await time('las', makeForest)); for (const p of pairs) order(...p);
     const later = [[FLAKE, makeFlake], [SOLAR, makeSolar], [GALAXY, makeGalaxy], [FLIGHT, makeFlight], [ATOM, makeAtom], [WEB, makeWeb], [SPACE, makeSpace], [HOLE, makeHole], [WAVE, makeWave], [TRUNKS, makeTrunks], [FLOWER, makeFlower], [TREE, makeTree], [FALLEN, makeFallen]]; for (const [i, f] of later) upload(i, await time(f.name, f));
-    const lens = new Float32Array(LW * LH * LD); for (let i = 0; i < LD; i++) await time('lens' + i, () => lensTable(lensR(i), lens, i * LW * LH)); sendLens(lens);
-    const t1 = performance.now(); for (const p of pairs) { const q = order(...p); while (!ready(q) && performance.now() - t0 < 2e4) await new Promise(r => setTimeout(r, 15)); finish(q); }
+    const lens = new Float32Array(LW * LH * LD); sprout('lens'); for (let i = 0; i < LD; i++) await time('lens' + i, () => lensTable(lensR(i), lens, i * LW * LH)); sendLens(lens);
+    const t1 = performance.now(); await sprout('shaders'); for (const p of pairs) { const q = order(...p); while (!ready(q) && performance.now() - t0 < 2e4) await new Promise(r => setTimeout(r, 15)); finish(q); }
     window.film = { S, m, stat, gl, pool, cam, play, jump, frame, T, card, Snd, deep, get ch() { return ch; }, get clock() { return clock; }, get dive() { return dive; }, get trip() { return trip; }, get flake() { return flake; }, set years(v) { years = v; }, get years() { return years; }, get size() { return [W, H]; }, get mode() { return mode; }, shaderMs: Math.round(performance.now() - t1), loadMs: Math.round(performance.now() - t0) };
-    frame(0); requestAnimationFrame(loop); cv.classList.add('on'); const h = chapterAt(location.hash.slice(1)); if (h > 0) { first = false; play(h); } else play(0, true);
+    frame(0); requestAnimationFrame(loop); cv.classList.add('on'); $('load').classList.add('off'); const h = chapterAt(location.hash.slice(1)); if (h > 0) { first = false; play(h); } else play(0, true);
   } catch (e) { console.error(e); fail(String(e.message || e).slice(0, 300)); }
 })();

@@ -28,6 +28,9 @@ const TX = {
   h_dalej_t:  ['Wolisz szybciej? Dotknij, a przejdę dalej.', 'Want to go faster? Tap and I will move on.'],
 
   // ---------- 1. ogień
+  l_las:      ['Sadzę las…', 'Planting a forest…'],
+  l_gwiazdy:  ['Zapalam gwiazdy…', 'Lighting the stars…'],
+  l_chwilka:  ['Jeszcze chwilka…', 'Almost there…'],
   slowo:      ['Na chwilę znowu masz siedem lat.', 'For a little while, you are seven again.'],
   swiatlo:    ['Jest zima, jest noc i nic nie widać.', 'It is winter, it is night, and you cannot see a thing.'],
   h_iskra:    ['Kliknij, żeby skrzesać iskrę.', 'Click to strike a spark.'],
