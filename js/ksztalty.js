@@ -5,12 +5,12 @@
    ===================================================================== */
 const LITE = matchMedia('(pointer:coarse)').matches || (navigator.deviceMemory || 8) <= 4;
 const N = LITE ? 262144 : 524288, Q = N / 524288;
-const SEED = 4096, PERSON = Math.round(9000 * Q), PERSON0 = N - PERSON - 91100 * Q; // postacie leżą w puli tuż przed ogniem
+const SEED = 4096, PERSON = Math.round(15000 * Q), FLAME = 68000 * Q, PERSON0 = N - PERSON - FLAME - 7100 * Q; // postacie leżą w puli tuż przed ogniem
 const TAU = Math.PI * 2, GOLD = Math.PI * (3 - Math.sqrt(5));
 const BH = 0.32, BH_FAR = 60, BH_NEAR = 27;       // jednostki sceny na masę dziury; odległości kamery w masach
 const FP = [0.98, 0, 0.72];                        // ognisko, a potem ziarno
 const SPOT = [-2.6, 0, 6.2];                       // miejsce na pytanie widza
-const SLIT = 1.55, FL = 1600;
+const SLIT = 2.4, FL = 1600;
 const $ = id => document.getElementById(id);
 
 let _s = 20261230;
@@ -61,7 +61,7 @@ function person(f, count, ox, oz, L, warm, tone, sc = 1, enc = false) { // sc < 
 function spruce(f, count, x, z, h, L, tone, br, snow = 0, tag = 0, base = null, soft = 0) {
   const y0 = (base === null ? groundH(x, z) : base) - .1, id = Math.floor(x * 97 + z * 31), wh = soft ? Math.floor(9 + h * 4.2) : Math.max(5, Math.floor(h * 2.4)), lean = (R() - .5) * .04;
   for (let k = 0; k < count; k++) {
-    if (R() < .07) { const t = R(), a = R() * TAU, r = .018 * h * (1 - t); f.put(x + Math.cos(a) * r + lean * t * h, y0 + t * h, z + Math.sin(a) * r, tag + .1 * t, tone[0] * .7, tone[1] * .6, tone[2] * .6, br * .7); continue; }
+    if (R() < .07) { const t = R(), a = R() * TAU, r = .018 * h * (1 - t); f.put(x + Math.cos(a) * r + lean * t * h, y0 + t * h, z + Math.sin(a) * r, tag + .02 + .1 * t, tone[0] * .7, tone[1] * .6, tone[2] * .6, br * .7); continue; }
     const u = 1 - Math.sqrt(R()) * .92, i = Math.floor(u * wh), t = (i + .5 + (R() - .5) * (soft ? .9 : .25)) / wh, m = Math.floor(R() * 8);
     const len = Math.pow(1 - t, .8) * h * .23 * (.65 + .6 * hash(id + i * 13, m)), a = m / 8 * TAU + i * GOLD + (hash(id + i, m * 7) - .5) * .5;
     const s = Math.sqrt(R()), sp = (R() - .5) * .34 * s * len * .6, ca = Math.cos(a), sa = Math.sin(a), cap = R() < snow;
@@ -85,12 +85,12 @@ const STEPS = Array.from({ length: 15 }, (_, i) => { const t = i / 14, s = i % 2
 function snowField(f, count, rad) {
   const L = [-.62, .5, .35];
   for (let k = 0; k < count; k++) {
-    const u0 = R(), close = u0 < .3, near = u0 < .62, r = close ? .35 + 2.1 * Math.sqrt(-Math.log(1 - R() * .998)) : near ? 9.5 * Math.sqrt(R()) : rad * Math.pow(R(), .75), a = R() * TAU, x = Math.cos(a) * r + (close ? FP[0] : 0), z = Math.sin(a) * r + (close ? FP[2] : 3), e = .12; let y = groundH(x, z);
-    if (R() < .05 && r > 5) { const h = hash(Math.floor(x * 9), Math.floor(z * 9)), t = R(); if (h > .55) { f.put(x + (h - .7) * t * .3, y + t * (.15 + .4 * h), z, t * .3, .5, .46, .36, .3 + .2 * t); continue; } } // suche trawy
+    const base = k < count * .16, u0 = R(), close = u0 < .3, near = u0 < .62, r = close ? .35 + 2.1 * Math.sqrt(-Math.log(1 - R() * .998)) : near ? 9.5 * Math.sqrt(R()) : rad * Math.pow(R(), .75), a = R() * TAU, x = Math.cos(a) * r + (close ? FP[0] : 0), z = Math.sin(a) * r + (close ? FP[2] : 3), e = .12; let y = groundH(x, z);
+    if (!base && R() < .04 && r > 5) { const h = hash(Math.floor(x * 9), Math.floor(z * 9)), t = R(); if (h > .55) { f.put(x + (h - .7) * t * .3, y + t * (.15 + .4 * h), z, t * .3, .5, .46, .36, .3 + .2 * t); continue; } } // suche trawy
     const nx = (groundH(x - e, z) - groundH(x + e, z)) / (2 * e), nz = (groundH(x, z - e) - groundH(x, z + e)) / (2 * e), l = Math.hypot(nx, 1, nz);
     let lit = Math.max(0, (nx * L[0] + L[1] + nz * L[2]) / l); lit = .2 + 1.05 * Math.pow(lit, 1.6);
     for (const s of STEPS) { const dx = (x - s[0]) / .085, dz = (z - s[1]) / .17, d = dx * dx + dz * dz; if (d < 1.9) { const q = d < 1 ? 1 : 0; y -= .07 * q; lit *= q ? .3 : 1.35; } }
-    const sp = R() < .012 ? 1 : 0; f.put(x, y + R() * .015, z, 0, .54 * lit + sp * .4, .74 * lit + sp * .3, .92 * lit + sp * .2, clamp(.3 + .34 * lit * (.7 + .5 * R())) + sp * .35);
+    f.put(x, y + (base ? -.03 : R() * .015), z, base ? .005 : 0, .4 * lit, .66 * lit, .84 * lit, clamp(.26 + .34 * lit * (.8 + .3 * R())));
   }
 }
 
@@ -107,8 +107,8 @@ function sky(f, count, amount) {
 
 /* ---------- 0. zimowy las: rysowany od najdalszego do najbliższego, ogień na końcu ---------- */
 function makeForest() {
-  const f = new Shape(), L = [-.75, .5, .45], tone = [.36, .62, .74], gy = groundH(FP[0], FP[2]), LOGS = 13800 * Q, STONES = 9100 * Q, DUST = 15000 * Q;
-  seedBall(f, FP[0], gy + .07, FP[2], K.SEED, .075); sky(f, 56000 * Q, .95);
+  const f = new Shape(), L = [-.75, .5, .45], tone = [.4, .72, .8], gy = groundH(FP[0], FP[2]), LOGS = 13800 * Q, STONES = 9100 * Q, DUST = 6000 * Q;
+  seedBall(f, FP[0], gy + .07, FP[2], K.SEED, .075); sky(f, 40000 * Q, .95);
   const trees = [];
   for (let i = 0, tries = 0; i < 62 && tries < 5000; tries++) {
     const a = R() * TAU, r = 6.5 + 27 * Math.pow(R(), .85), x = Math.cos(a) * r * 1.35, z = Math.sin(a) * r - 1;
@@ -116,19 +116,19 @@ function makeForest() {
     if (trees.some(t => Math.hypot(t[0] - x, t[1] - z) < 2.3)) continue; trees.push([x, z, 8 + 9 * R(), r]); i++;
   }
   trees.sort((p, q) => p[1] - q[1]); const sum = trees.reduce((s, t) => s + 1 / (6 + t[3]), 0);
-  for (const t of trees) spruce(f, Math.round(206000 * Q / (6 + t[3]) / sum), t[0], t[1], t[2], L, tone, .9, .3);
+  for (const t of trees) spruce(f, Math.round(272000 * Q / (6 + t[3]) / sum), t[0], t[1], t[2], L, tone, .92, .1);
   snowField(f, PERSON0 - LOGS - STONES - DUST - f.n, 34);
-  for (let k = 0; k < DUST; k++) f.put((R() - .5) * 34, R() * 9, 11 - R() * 26, K.DUST, .8, .9, 1, .3 + .3 * R());
+  for (let k = 0; k < DUST; k++) f.put((R() - .5) * 34, R() * 9, 11 - R() * 26, K.DUST, .72, .88, 1, .24 + .22 * R());
   for (let j = 0; j < 6; j++) { const a = j / 6 * TAU + .4 + R() * .4, bx = Math.cos(a) * .5, bz = Math.sin(a) * .5, tx = -Math.cos(a) * .1, tz = -Math.sin(a) * .1, id = j * 17;   // polana
     for (let k = 0; k < LOGS / 6; k++) { const t = R(), b = R() * TAU, ridge = noise(b * 4 + id, t * 5), r = .062 * (.8 + .4 * ridge), y = mix(.03, .46, t); const cap = R() < .12;
       const q = cap ? Math.sqrt(R()) : 1, tt = cap ? 0 : t; f.put(FP[0] + mix(bx, tx, tt) + Math.cos(b) * r * q, gy + mix(.03, .46, tt) + Math.sin(b) * r * .8 * q, FP[2] + mix(bz, tz, tt) + Math.sin(b) * r * .6 * q, 1.25, cap ? .5 : .3 * ridge + .1, cap ? .36 : .22 * ridge + .09, cap ? .2 : .16 * ridge + .09, .3 + .2 * ridge); } }
   for (let j = 0; j < 13; j++) { const a = j / 13 * TAU + G() * .07, d = .76 + .06 * R(), sx = .12 + .05 * R(), sy = .1 + .05 * R(), sz = .12 + .04 * R(), ca = Math.cos(a), sa = Math.sin(a); // krąg kamieni
     for (let k = 0; k < STONES / 13; k++) { const u = 1 - 1.45 * R(), b = R() * TAU, q = Math.sqrt(Math.max(0, 1 - u * u)), tx = Math.cos(b) * q, tz = Math.sin(b) * q, n = .84 + .3 * noise(tx * 2 + j * 9, tz * 2 + u * 1.5), grain = .55 + .9 * noise(tx * 7 + j, u * 7 + tz * 5);
-      const snow = u > .7 - .2 * noise(b * 2, j) && tx > -.2 ? 1 : 0, wa = Math.pow(clamp(-tx * .85 + u * .3), 1.3) * .75 * grain, li = clamp(.07 + .16 * Math.max(0, u) + .3 * snow) * grain, nx = ca * tx - sa * tz, nz = sa * tx + ca * tz;
+      const snow = u > .7 - .2 * noise(b * 2, j) && tx > -.2 ? 1 : 0, wa = Math.pow(clamp(-tx * .85 + u * .3), 1.3) * .58 * grain, li = clamp(.07 + .16 * Math.max(0, u) + .3 * snow) * grain, nx = ca * tx - sa * tz, nz = sa * tx + ca * tz;
       f.put(FP[0] + ca * (d + tx * sx * n) - sa * tz * sz * n, gy + u * sy * n, FP[2] + sa * (d + tx * sx * n) + ca * tz * sz * n, 1.35, clamp(.5 * li + wa), u > .55 ? .25 : (Math.atan2(nz, nx) / TAU + 1) % 1, clamp(.2 * (.5 * li + wa) + .76 * li), .6); } }
   const kid = Math.round(PERSON * .36), from = f.n; person(f, PERSON - kid, -.52, .34, L, 1, [.5, .74, .86], 1, true); person(f, kid, .02, .62, L, 1, [.5, .74, .86], .62, true);
   if (from !== PERSON0) console.warn('postacie nie na swoim miejscu', from, PERSON0);
-  for (let k = 0; k < 84000 * Q; k++) f.put(R(), R(), R(), K.FIRE, R(), R(), R(), .5 + .5 * R()); // płomień: same liczby losowe, kształt liczy karta graficzna
+  for (let k = 0; k < FLAME; k++) f.put(R(), R(), R(), K.FIRE, R(), R(), R(), .5 + .5 * R()); // płomień: same liczby losowe, kształt liczy karta graficzna
   for (let k = 0; k < 1500 * Q; k++) f.put(R(), R(), R(), K.EMBER, 1, .6, .2, .9);
   for (let k = 0; k < 5600 * Q; k++) f.put(R(), R(), R(), K.STRIKE, 1, .8, .5, .9);
   return f;
@@ -166,10 +166,10 @@ async function makeWeb() {
   for (let i = 0; i < W; i++) { const k = .22 * Math.pow(9, i / (W - 1)), u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u); kk.push(k); kx.push(k * q * Math.cos(a)); ky.push(k * u); kz.push(k * q * Math.sin(a)); ph.push(R() * TAU); am.push(.74 * Math.pow(k / .5, -.95)); }
   while (f.n < SEED) f.put(G() * .035 + 2.2, G() * .035 - .4, G() * .035 + 6, K.SEED, 1, .66, .3, .8);
   while (f.n < N) {
-    if (f.n % 40000 === 0) await new Promise(r => setTimeout(r, 0)); // oddech dla przeglądarki
+    if (f.n % 40000 < 2) await new Promise(r => setTimeout(r, 0)); // oddech dla przeglądarki
     const x = (R() * 2 - 1) * BX[0], y = (R() * 2 - 1) * BX[1], z = (R() * 2 - 1) * BX[2]; let X = x, Y = y, Z = z, d = 0;
     for (let i = 0; i < W; i++) { const t = kx[i] * x + ky[i] * y + kz[i] * z + ph[i], s = Math.sin(t) * am[i] / kk[i]; X += kx[i] * s; Y += ky[i] * s; Z += kz[i] * s; d -= am[i] * kk[i] * Math.cos(t); }
-    const h = clamp(.36 + d * .24); f.put(X, Y, Z, 0, mix(.28, 1, h * h), mix(.42, .8, h), mix(.9, .6, h * h), .13 + .57 * h + .25 * Math.pow(R(), 8));
+    const h = clamp(.36 + d * .24); for (let j = 0; j < 2; j++) f.put(X + j * G() * .07, Y + j * G() * .07, Z + j * G() * .07, 0, mix(.28, 1, h * h), mix(.42, .8, h), mix(.9, .6, h * h), .13 + .57 * h + .25 * Math.pow(R(), 8));
   } return f;
 }
 
@@ -188,10 +188,15 @@ function makeHole() {
 /* ---------- 5. cząstki między pniami ----------
    Najpierw śnieżki i mur, potem to samo z pojedynczą cząstką. Miejsca śladów losujemy z prawdziwego rozkładu:
    raz dla śnieżek, raz dla cząstek (dwie fale, które się dodają), raz dla cząstek podglądanych. */
-const LAM = .78, GAP = .36, WALL = 8.5, SHORE = 7.9, HITS = 6000, hit = { x: [new Float32Array(HITS), new Float32Array(HITS), new Float32Array(HITS)], y: new Float32Array(HITS) };
-function slits(x, z, V) { const k = TAU / LAM, zr = k * GAP * GAP / 2, wz = GAP * Math.sqrt(1 + z * z / (zr * zr)), rc = z * (1 + zr * zr / (z * z)), a1 = Math.exp(-((x - SLIT) ** 2) / (wz * wz)), a2 = Math.exp(-((x + SLIT) ** 2) / (wz * wz)); return a1 * a1 + a2 * a2 + 2 * V * a1 * a2 * Math.cos(k * ((x - SLIT) ** 2 - (x + SLIT) ** 2) / (2 * rc)); }
+// Fala z jednej przerwy to suma dwóch wiązek, wąskiej i szerokiej: BEAM = [siła, szerokość]. Obie spełniają równanie falowe.
+// Dzięki temu z jednego wzoru wychodzą i wyraźne paski, i dwie osobne plamy, gdy wiadomo, którą stroną leciał elektron.
+const LAM = .78, BEAM = [[1, 1.12], [3, .14]], WALL = 8.5, SHORE = 6.4, DEEP = .8, HITS = 6000, hit = { x: [new Float32Array(HITS), new Float32Array(HITS), new Float32Array(HITS)], y: new Float32Array(HITS), side: new Int8Array(HITS) };
+// Śnieżki: kto rzuca, stoi za swoją przerwą (STAND), a śnieżka leci prosto, więc trafia w STAND + (SLIT - STAND) / 2,7 * 11,2.
+const STAND = 2.3, HANDZ = 2.7, AIMX = STAND + (SLIT - STAND) / HANDZ * (HANDZ + WALL), MAN = 5, BALLS = 420, VOL0 = .9, VOL1 = 4.3, FLY = .95;
+function beam(d, z) { let re = 0, im = 0; for (const [c, w] of BEAM) { const zr = Math.PI * w * w / LAM, wz = w * Math.hypot(1, z / zr), a = c * Math.sqrt(w / wz) * Math.exp(-d * d / (wz * wz)), f = Math.PI / LAM * d * d / (z + zr * zr / z) - .5 * Math.atan(z / zr); re += a * Math.cos(f); im += a * Math.sin(f); } return [re, im]; }
+function slits(x, z, V) { const a = beam(x - SLIT, z), b = beam(x + SLIT, z); return a[0] ** 2 + a[1] ** 2 + b[0] ** 2 + b[1] ** 2 + 2 * V * (a[0] * b[0] + a[1] * b[1]); }
 function snowWall(f, count, x0, x1, z0, thick, h, br) { // mur z ubitych śniegowych cegieł; patrzymy na niego od strony ujemnego z
-  const area = [h, thick * .9, x0 > -6 && Math.abs(x0) < 2.4 ? thick * h * .4 / (x1 - x0) : 0, x1 < 6 && Math.abs(x1) < 2.4 ? thick * h * .4 / (x1 - x0) : 0], sum = area.reduce((q, v) => q + v, 0), BW = .78, BH0 = .4;
+  const area = [h, thick * .9, x0 > -6 && Math.abs(x0) < 2.7 ? thick * h * .4 / (x1 - x0) : 0, x1 < 6 && Math.abs(x1) < 2.7 ? thick * h * .4 / (x1 - x0) : 0], sum = area.reduce((q, v) => q + v, 0), BW = .78, BH0 = .4;
   for (let k = 0; k < count; k++) { let u = R() * sum, face = 0; while (face < 3 && u > area[face]) u -= area[face++];
     const x = face === 2 ? x0 : face === 3 ? x1 : mix(x0, x1, R()), y = face === 1 ? h : h * R(), z = face === 0 ? z0 : z0 + thick * R(), row = Math.floor(y / BH0), bx = ((x + row * BW * .5) / BW % 1 + 1) % 1, by = y / BH0 % 1, ed = Math.min(Math.min(bx, 1 - bx) * BW, face === 1 ? 1 : Math.min(by, 1 - by) * BH0), joint = sst(.012, .055, ed), top = h + .07 * (noise(x * 2.1, z0 * 3) - .5);
     const grain = .72 + .5 * noise(x * 9, y * 9 + z * 5), lit = face === 1 ? .95 : (.34 + .24 * by) * (.35 + .65 * joint), bulge = joint * .05; f.put(x + G() * .006, y * top / h, z - (face === 0 ? bulge : 0), 1, .52 * lit + .06, .76 * lit + .06, .98 * lit + .05, br * Math.sqrt(lit) * grain * (1 - sst(4.8, 7, Math.abs(x)))); }
@@ -201,15 +206,15 @@ function makeWave() {
   while (f.n < SEED) f.put(G() * .1, G() * .1, G() * .1, 5, 1, .66, .3, .7);
   const trees = []; for (let i = 0; i < 26; i++) trees.push([(i / 25 * 2 - 1) * 19 + G() * .5, 12.5 + 12 * R(), 8 + 6 * R()]); trees.sort((q, v) => v[1] - q[1]); // las w tle
   for (const [x, z, h] of trees) spruce(f, Math.round(95000 * Q / 26), x, z, h, [-.5, .5, -.7], tone, .95 * (1 - .3 * sst(12, 24, z)), .42, 2.55, 0);
-  const W1 = 62000 * Q, W2 = 84000 * Q, KID = 5200 * Q | 0, rest = N - HITS - W1 - W2 - KID - f.n;
+  const W1 = 62000 * Q, W2 = 84000 * Q, KID = 5200 * Q | 0, BIG = 8200 * Q | 0, rest = N - HITS - W1 - W2 - KID - BIG - f.n;
   for (let k = 0; k < rest; k++) { const u = R(), d0 = 8.4 * Math.pow(3.6, R()); let z = d0 - 13.4, x = (R() * 2 - 1) * d0 * .52 + G() * 1.6; if (u < .42) { z = WALL * R(); x = (R() * 2 - 1) * 4.6 + G() * 1.1; }
     const e = 1 - sst(5, 12, Math.abs(x) - .12 * z); f.put(x, (noise(x * 1.1, z * 1.1) - .5) * .14 + (z > WALL + .4 ? (z - WALL) * .02 : 0), z, 0, .55, .82, 1, (.38 + .34 * R()) * Math.sqrt(e) * (.75 + .5 * fbm(x * .5, z * .5))); }
   snowWall(f, W2, -7.2, 7.2, WALL, .5, 2.7, .62);
   const g0 = SLIT - .38, g1 = SLIT + .38, w1 = 2 * g0 + 2 * (7 - g1); snowWall(f, Math.round(W1 * 2 * g0 / w1), -g0, g0, -.25, .5, 1.2, .72); for (const e of [-1, 1]) snowWall(f, Math.round(W1 * (7 - g1) / w1) - 2, e < 0 ? -7 : g1, e < 0 ? -g1 : 7, -.25, .5, 1.2, .72);
-  const k0 = f.n; person(f, KID, .5, -2.9, [-.6, .5, -.6], 0, [1, .7, .42], .74); for (let i = k0; i < f.n; i++) { f.p[i * 4 + 1] -= groundH(.5, -2.9); f.p[i * 4 + 3] = 1; }
+  for (const [n, x, z, s] of [[KID, -STAND, -2.95, .74], [BIG, STAND, -3.05, 1]]) { const k = f.n; person(f, n, x, z, [-.6, .5, -.6], 0, [1, .7, .42], s); for (let i = k; i < f.n; i++) { f.p[i * 4 + 1] -= groundH(x, z); f.p[i * 4 + 3] = 1; } }
   while (f.n < N - HITS) f.put(G() * 6, .02, -4 - 5 * R(), 0, .55, .82, 1, .3);
-  const draw = V => { for (; ;) { const x = (R() * 2 - 1) * 6.2; if (R() * 4 < slits(x, SHORE, V)) return x; } };
-  for (let i = 0; i < HITS; i++) { hit.x[0][i] = (R() < .5 ? -1 : 1) * SLIT * 1.45 + G() * .36; hit.x[1][i] = draw(1); hit.x[2][i] = draw(0); hit.y[i] = .35 + 1.75 * (R() + R() + R()) / 3; f.put(hit.x[1][i], hit.x[2][i], hit.x[0][i], 6 + (i + .5) / HITS, hit.y[i] / 2.55, 1, 1, 1); }
+  let top = 0; for (let x = -6; x < 6; x += .1) top = Math.max(top, slits(x, SHORE - DEEP, 1) * 1.1); const draw = (z, f) => { for (; ;) { const x = (R() * 2 - 1) * 6.4; if (R() * top < f(x, z)) return x; } };
+  for (let i = 0; i < HITS; i++) { const e = hit.side[i] = R() < .5 ? -1 : 1; hit.x[0][i] = e * (AIMX + clamp(G() * .34, -.9, .9)); hit.y[i] = .35 + 1.75 * (R() + R() + R()) / 3; const z = SHORE + (hit.y[i] - 1.2) * DEEP; hit.x[1][i] = draw(z, (x, q) => slits(x, q, 1)); hit.x[2][i] = draw(z, (x, q) => { const a = beam(x - e * SLIT, q); return a[0] * a[0] + a[1] * a[1]; }); f.put(hit.x[1][i], hit.x[2][i], hit.x[0][i], 6 + (i + .5) / HITS, hit.y[i] / 2.55, 1, 1, 1); }
   return f;
 }
 
@@ -217,7 +222,7 @@ function makeWave() {
 function makeTrunks() {
   const f = new Shape();
   while (f.n < SEED) f.put(G() * .1, G() * .1, G() * .1, 5, 1, .66, .3, .7);
-  const trunks = [[0, .62], [-.62, .4], [.62, .42]]; for (let i = 0; i < 9; i++) { const x = SLIT + .98 + i * 1.02 + (R() - .5) * .1; trunks.push([x, .5 + R() * .1], [-x, .5 + R() * .1]); }
+  const trunks = [[0, .7], [-.9, .44], [.9, .46]]; for (let i = 0; i < 9; i++) { const x = SLIT + 1.34 + i * 1.02 + (R() - .5) * .1; trunks.push([x, .5 + R() * .1], [-x, .5 + R() * .1]); }
   const per = Math.floor(128000 * Q / trunks.length);
   for (const [x, r] of trunks) { const id = x * 31, zo = (R() - .5) * .14; for (let k = 0; k < per; k++) {
       const h = 11 * Math.pow(R(), 1.25), a = R() * TAU, ridge = noise(a * 5.5 + id, h * .7) * .16 + noise(a * 13 + id, h * 2.4) * .06, rr = r * (1 + .55 * Math.exp(-h * 2.6)) * (.86 + ridge) * (1 - h * .02);
@@ -241,6 +246,55 @@ function makeSpace() {
   for (let k = 0; k < 60000 * Q; k++) { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u), x = Math.cos(a) * q, z = Math.sin(a) * q, n = noise(x * 2.1 + 5, u * 2.1 + z * 1.7) * .62 + noise(x * 5 + 2, u * 5 + z * 4.2) * .28 + noise(x * 11, u * 11 + z * 9) * .1, cl = noise(x * 3.3 + 40, u * 6.5 + z * 2.2), land = n > .54, ice = Math.abs(u) > .86 + .08 * n;
     const c = cl > .66 || ice ? [.9, .95, 1] : land ? [.34 + .3 * n, .5 + .1 * n, .24] : [.07, .26 + .25 * n, .62]; f.put(x, u, z, 1, c[0], c[1], c[2], .8); }
   while (f.n < N) f.put(R(), R() * 2 - 1, R() * 2 - 1, 3, 1, .76, .42, .7); // tor satelity
+  return f;
+}
+
+/* ---------- Układ Słoneczny. Odległości i rozmiary są ściśnięte, ale kąty planet liczymy z dzisiejszej daty,
+   a czasy obiegu są prawdziwe. [półoś w AU, długość średnia i jej zmiana na sto lat, peryhelium, mimośród, promień na ekranie] ---------- */
+const PLANETS = [[.387, 252.25, 149472.67, 77.46, .2056, .07], [.723, 181.98, 58517.82, 131.6, .0068, .12], [1, 100.46, 35999.37, 102.94, .0167, .135], [1.524, 355.43, 19140.3, 336.06, .0934, .095], [5.203, 34.4, 3034.75, 14.73, .0484, .44], [9.537, 49.94, 1222.49, 92.6, .0539, .35], [19.19, 313.23, 428.48, 170.95, .0473, .22], [30.07, 304.88, 218.46, 44.96, .0086, .21]];
+const SUNR = .66, orbR = a => 2.05 * Math.sqrt(a), DAY0 = (Date.now() / 864e5 - 10957.5) / 36525; // setki lat od początku 2000 roku
+function planetAt(i, years) { const [a, l0, l1, w, e] = PLANETS[i], T = DAY0 + years / 100, l = l0 + l1 * T, M = (l - w) * Math.PI / 180; return [orbR(a), (l * Math.PI / 180 + 2 * e * Math.sin(M) + 1.25 * e * e * Math.sin(2 * M)) % TAU]; }
+function makeSolar() {
+  const f = new Shape(), ball = (n, w, col) => { for (let k = 0; k < n * Q; k++) { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u), x = Math.cos(a) * q, z = Math.sin(a) * q; f.put(x, u, z, w, ...col(x, u, z), .8); } };
+  while (f.n < SEED) f.put(R(), G(), G(), 50, 1, .7, .32, .7); // ziarno: krąg wokół Ziemi
+  for (let k = 0; k < 62000 * Q; k++) { const band = R() < .6; let x, y, z; if (band) { const a = R() * TAU, g = G() * .13; x = Math.cos(a); z = Math.sin(a); y = x * .55 + g; z += g * .3; } else { x = G(); y = G(); z = G(); } const l = 80 / Math.hypot(x, y, z), t = R(); f.put(x * l, y * l, z * l, 40, mix(.7, 1, t), mix(.82, .88, t), mix(1, .76, t), .14 + .72 * Math.pow(R(), band ? 11 : 7)); }
+  for (let i = 0; i < 8; i++) for (let k = 0; k < [9, 10, 14, 11, 15, 17, 19, 22][i] * 1000 * Q; k++) f.put(R(), orbR(PLANETS[i][0]), G() * .008, 10 + i, ...(i === 2 ? [.5, .78, 1] : [.62, .66, .74]), .42);
+  for (let k = 0; k < 20000 * Q; k++) f.put(orbR(2.15 + 1.15 * Math.pow(R(), .8)) + G() * .03, R(), G() * .05, 20, .7, .62, .52, .12 + .34 * Math.pow(R(), 5));
+  ball(5000, 1, (x, y, z) => { const n = noise(x * 5 + 9, y * 5 + z * 4); return [.5 + .3 * n, .46 + .26 * n, .42 + .22 * n]; });
+  ball(10000, 2, (x, y, z) => { const n = noise(x * 2 + y * 3, y * 6 + z); return [.95, .8 + .1 * n, .52 + .2 * n]; });
+  ball(20000, 3, (x, u, z) => { const n = noise(x * 2.1 + 5, u * 2.1 + z * 1.7) * .62 + noise(x * 5 + 2, u * 5 + z * 4.2) * .38, cl = noise(x * 3.3 + 40, u * 6.5 + z * 2.2); return cl > .66 || Math.abs(u) > .88 ? [.95, .98, 1] : n > .54 ? [.36, .6, .3] : [.12, .42, .95]; });
+  ball(8000, 4, (x, y, z) => { const n = noise(x * 3 + 3, y * 3 + z * 3); return Math.abs(y) > .93 ? [1, .95, .9] : [.95, .4 + .16 * n, .2 + .1 * n]; });
+  ball(62000, 5, (x, y, z) => { const b = noise(y * 9 + 3 + .35 * noise(x * 6, z * 6), 2), d = Math.hypot(x - .75, (y + .32) * 2.1, z - .55) < .3; return d ? [.95, .42, .26] : [.6 + .4 * b, .46 + .4 * b, .32 + .4 * b]; });
+  ball(38000, 6, (x, y) => { const b = noise(y * 8 + 1, 7); return [.85 + .15 * b, .7 + .16 * b, .44 + .2 * b]; });
+  for (let k = 0; k < 40000 * Q; k++) { const r = mix(1.24, 2.27, R()), gap = r > 1.95 && r < 2.03 ? .08 : 1, v = .5 + .5 * noise(r * 22, 4); f.put(r, R(), G() * .003, 30, .92, .8, .6, (r < 1.53 ? .3 : .62) * Math.sqrt(gap) * (.6 + .5 * v)); }
+  ball(16000, 7, (x, y) => [.56, .86, .92]); ball(15000, 8, (x, y, z) => { const n = noise(x * 3, y * 7 + z); return [.2 + .1 * n, .38 + .16 * n, .98]; });
+  for (let k = 0; k < 26000 * Q; k++) { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u); f.put(Math.cos(a) * q, u, Math.sin(a) * q, 9, 1, .5, .16, .5 * R()); } // korona
+  while (f.n < N) { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u); f.put(Math.cos(a) * q, u, Math.sin(a) * q, 0, 1, .8, .4, .8); }
+  return f;
+}
+
+/* ---------- lot: gwiazdy mijane po drodze (po osiem punktów na smugę) i te dalekie ---------- */
+function makeFlight() {
+  const f = new Shape(); seedBall(f, 0, 0, 0, K.SEED, .045);
+  while (f.n < N) { const far = R() < .22, t = R(), c = [mix(.62, 1, t), mix(.8, .84, t), mix(1, .62, t)]; let x, y, z, b;
+    if (far) { const a = R() * TAU; x = G(); y = G(); z = G(); if (R() < .8) { x = Math.cos(a) * 1.2; z = Math.sin(a) - .5; y = G() * .1 * (1 + 1.6 * Math.max(0, -z)); } const l = 150 / Math.hypot(x, y, z); x *= l; y *= l; z *= l; b = .12 + .5 * Math.pow(R(), 6); }
+    else { const r = 3.2 + 61 * Math.sqrt(R()), a = R() * TAU; x = Math.cos(a) * r; y = Math.sin(a) * r * .62; z = R() * 200; b = .3 + .65 * Math.pow(R(), 4); }
+    for (let j = 0; j < 8; j++) f.put(x, y, z, far ? 1 : 0, ...c, far && j ? b * .5 : b); }
+  return f;
+}
+
+/* ---------- atom węgla: mgiełka losowana z prawdziwego rozkładu elektronów, w środku jądro, a w nim kwarki ---------- */
+const NUC = [[0, 0, 1.02], [.92, .2, .42], [-.86, .3, .46], [.1, .96, .3], [-.05, -.94, .36], [.52, .72, -.5], [-.6, .66, -.46], [.62, -.66, -.42], [-.58, -.7, -.4], [.98, -.1, -.56], [-.98, -.16, -.5], [0, .05, -1]];
+function makeAtom() {
+  const f = new Shape(), gam = k => { let s = 0; for (let i = 0; i < k; i++) s -= Math.log(1 - R() * .99999); return s; }, A0 = 1.32;
+  while (f.n < SEED) f.put(G(), G(), G(), 50, 1, .72, .36, .8);
+  for (let k = 0; k < 22000 * Q; k++) { const x = G(), y = G(), z = G(), l = (30 + 40 * R()) / Math.hypot(x, y, z); f.put(x * l, y * l, z * l, 40, .5, .68, .95, .1 + .4 * Math.pow(R(), 6)); }
+  for (let i = 0; i < 12; i++) for (let k = 0; k < 14500 * Q; k++) { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u); f.put(Math.cos(a) * q, u, Math.sin(a) * q, 1 + i, ...([0, 1, 4, 6, 8, 9].includes(i) ? [1, .58, .32] : [.42, .6, .86]), .8); } // 6 protonów i 6 neutronów
+  for (let j = 0; j < 3; j++) { for (let k = 0; k < 9000 * Q; k++) f.put(G(), G(), G(), 20 + j, ...[[1, .5, .3], [.4, .95, .7], [.5, .62, 1]][j], .8); for (let k = 0; k < 10000 * Q; k++) f.put(R(), G(), G(), 30 + j, 1, .86, .6, .5); }
+  while (f.n < N) { const s = R(); let r, x, y, z, c; { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u); x = Math.cos(a) * q; y = u; z = Math.sin(a) * q; }
+    if (s < .2) { r = gam(3) / 11.4; c = [1, .84, .62]; } else if (s < .5) { let o; do { o = R() * 16; } while (R() > (2 - o) ** 2 * o * o * Math.exp(-o) / 3.1); r = o / 3.2; c = [.42, .7, 1]; } // 1s i 2s
+    else { const ax = s < .75 ? 0 : 1; do { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u); x = Math.cos(a) * q; y = u; z = Math.sin(a) * q; } while (R() > (ax ? y : x) ** 2); r = gam(5) / 3.2; c = ax ? [.62, .6, 1] : [.4, .9, .95]; } // dwa listki 2p
+    f.put(x * r * A0, y * r * A0, z * r * A0, 0, ...c, s < .2 ? .42 : .5); }
   return f;
 }
 
@@ -294,10 +348,11 @@ function makeTree(seed = 34) {
       let r = mix(s[6], s[7], t); const ridge = s[8] === 0 ? noise(a * 4.5, y * .7) * .3 + noise(a * 11, y * 2) * .12 : .15; if (s[8] === 0) r *= 1 + .95 * Math.exp(-Math.max(0, y) * 1.5) * (.6 + .6 * noise(a * 1.6, 1)); r *= .85 + ridge;
       const nx = Math.cos(a), nz = Math.sin(a), lit = clamp(.05 + 1.05 * Math.pow(Math.max(0, nx * L[0] + nz * L[2] + .12), 1.3) + .1 * Math.max(0, nz)) * (.35 + ridge * 2.3);
       f.put(mix(s[0], s[3], t) + nx * r, y, mix(s[2], s[5], t) + nz * r, K.GROW + s[8] * .1, 1 * lit + .1, .62 * lit + .1, .34 * lit + .12, .3 + .6 * lit); } });
-  const key = p => Math.round(p[0] / 1.1) + ',' + Math.round(p[1] / 1.1) + ',' + Math.round(p[2] / 1.1), cell = {}; for (const p of tree.tips) (cell[key(p)] ||= []).push(p); // igły równo po koronie
-  const cells = Object.values(cell); for (let k = 0; k < 210000 * Q; k++) { const c = cells[Math.floor(R() * cells.length)], p = c[Math.floor(R() * c.length)], s = .16 + .16 * R(), x = p[0] + G() * s, y = p[1] + G() * s * .8, z = p[2] + G() * s;
-    const sun = clamp(.34 + x * .058 + (y - 9) * .035), n = noise(x * 1.15 + 30, y * 1.15 + z * .7), q = clamp(sun * (.15 + 1.5 * n * n) + (R() - .5) * .18);
-    f.put(x, y, z, K.GROW + .35 + .4 * R(), mix(.24, 1, q), mix(.36, .74, q), mix(.24, .16, q), .28 + .62 * q); }
+  const key = p => Math.round(p[0] / 1.1) + ',' + Math.round(p[1] / 1.1) + ',' + Math.round(p[2] / 1.1), cell = {}; for (const p of tree.tips) (cell[key(p)] ||= []).push(p); // stara sosna: igły rosną w płaskich chmurach, a między nimi widać konary
+  const cells = Object.values(cell).map(c => [0, 1, 2].map(j => c.reduce((s, p) => s + p[j], 0) / c.length).concat(.6 + .5 * R())).filter(() => R() > .3);
+  for (let k = 0; k < 210000 * Q; k++) { const c = cells[Math.floor(R() * cells.length)], a = R() * TAU, r = Math.sqrt(R()), h = (1 - r * r) * .34 * R() + G() * .06, x = c[0] + Math.cos(a) * r * c[3] + G() * .07, y = c[1] + h - .05, z = c[2] + Math.sin(a) * r * c[3] + G() * .07;
+    const sun = clamp(.3 + x * .055 + (y - 9) * .03 + h * 1.5 + Math.cos(a) * r * .22), n = noise(x * 1.15 + 30, y * 1.15 + z * .7), q = clamp(sun * (.25 + 1.2 * n * n) + (R() - .5) * .16);
+    f.put(x, y, z, K.GROW + .35 + .4 * R(), mix(.16, 1, q * q), mix(.34, .8, q), mix(.24, .3, q), .24 + .6 * q); }
   return dawnRest(f, 90000 * Q, L);
 }
 

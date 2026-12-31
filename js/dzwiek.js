@@ -10,10 +10,10 @@ const Snd = (() => {
   const deg = (d, oct = 0) => 62 + 12 * oct + MAJ[(d - 1) % 7] + 12 * Math.floor((d - 1) / 7); // stopień gamy -> nuta, 1 = D4
   const FIB = [1, 1, 2, 3, 5, 8];
   const CH = { // akordy scen (MIDI)
-    cisza: [], ogien: [38, 50, 57, 62, 66], platek: [57, 62, 66, 69, 76], ziarno: [35, 47, 54, 62, 66], neutrina: [40, 52, 59, 66, 71], galaktyka: [31, 43, 50, 57, 66], siec: [], grawitacja: [33, 45, 52, 57, 64], dziura: [26, 38, 45], fala: [42, 54, 61, 64], slonecznik: [45, 52, 57, 62, 66], powrot: [38, 45, 50, 57, 62, 66, 69], koniec: [38, 50, 57, 66, 69]
+    cisza: [], ogien: [38, 50, 57, 62, 66], platek: [57, 62, 66, 69, 76], ziarno: [35, 47, 54, 62, 66], neutrina: [40, 52, 59, 66, 71], uklad: [43, 50, 57, 62, 66], galaktyka: [31, 43, 50, 57, 66], lot: [38, 45, 57, 64], siec: [], ciemno: [31, 38, 50, 57, 64], atom: [40, 52, 59, 66, 71], grawitacja: [33, 45, 52, 57, 64], dziura: [26, 38, 45], fala: [42, 54, 61, 64], slonecznik: [45, 52, 57, 62, 66], powrot: [38, 45, 50, 57, 62, 66, 69], koniec: [38, 50, 57, 66, 69]
   };
   // tempo nut: [odstęp w s, szansa, oktawa, głośność]
-  const PLAY = { ogien: [2.1, .62, 0, .16], platek: [.9, .5, 1, .1], ziarno: [2.4, .7, 0, .16], neutrina: [1.5, .4, 1, .08], galaktyka: [2.3, .8, 0, .15], grawitacja: [2.2, .6, 0, .11], fala: [1.7, .45, 0, .1], slonecznik: [.62, .5, 1, .09], powrot: [1.15, 1, 0, .22], koniec: [2.2, .75, 0, .15] };
+  const PLAY = { ogien: [2.1, .62, 0, .16], platek: [.9, .5, 1, .1], ziarno: [2.4, .7, 0, .16], neutrina: [1.5, .4, 1, .08], uklad: [1.7, .55, 1, .08], galaktyka: [2.3, .8, 0, .15], ciemno: [2.6, .65, 0, .13], atom: [1.2, .5, 1, .08], grawitacja: [2.2, .6, 0, .11], fala: [1.7, .45, 0, .1], slonecznik: [.62, .5, 1, .09], powrot: [1.15, 1, 0, .22], koniec: [2.2, .75, 0, .15] };
   let scene = 'cisza', nextNote = 0, step = 0, pads = [], detune = 0, crackAt = 0, tickA = 0, tickB = 0, dive = 0, rate = 0;
 
   function init(ctx) {
@@ -47,8 +47,8 @@ const Snd = (() => {
     get live() { return live; }, get on() { return on; }, init,
     set(name) { if (!live || name === scene) { scene = name; return; } scene = name; step = 0; nextNote = ac.currentTime + 1.2; const t = ac.currentTime;
       chord(CH[name] || [], { powrot: .15, dziura: .05, siec: 0 }[name] ?? .095, name === 'siec' ? 1.1 : 1.8);
-      to(V.wind.g, { cisza: .035, ogien: .02, platek: .008, ziarno: .032, neutrina: .012, powrot: .012, koniec: .014 }[name] || 0, 1.2); to(V.wind.f, 420, .8); to(V.air.g, { neutrina: .012, galaktyka: .0035 }[name] || 0, 1.5);
-      if (name !== 'dziura') { to(V.deep.g, name === 'galaktyka' ? .1 : 0, 1.5); to(V.deep2.g, 0, 1); } to(V.beatA.g, name === 'fala' ? .05 : 0, 1.2); to(V.beatB.g, name === 'fala' ? .05 : 0, 1.2); to(V.err.g, 0, .5); },
+      to(V.wind.g, { cisza: .035, ogien: .02, platek: .008, ziarno: .032, neutrina: .012, powrot: .012, koniec: .014 }[name] || 0, 1.2); to(V.wind.f, 420, .8); to(V.air.g, { neutrina: .012, galaktyka: .0035, atom: .003 }[name] || 0, 1.5);
+      if (name !== 'dziura') { to(V.deep.g, { galaktyka: .1, ciemno: .12 }[name] || 0, 1.5); to(V.deep2.g, 0, 1); } to(V.beatA.g, name === 'fala' ? .05 : 0, 1.2); to(V.beatB.g, name === 'fala' ? .05 : 0, 1.2); to(V.err.g, 0, .5); },
     fire(v) { if (live) to(V.fire.g, v * .13, .35); api._fire = v; }, _fire: 0,
     strike(k) { burst(5200, 1.2, .5 * k, .07); burst(2600, 3, .35 * k, .16, .012); [3150, 4720, 6900].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.frequency.value = f; g.gain.setValueAtTime(.035 * k, t); g.gain.exponentialRampToValueAtTime(1e-4, t + .3 + i * .1); o.connect(g); g.connect(dry); g.connect(wet); o.start(t); o.stop(t + .6); }); },
     ignite() { burst(260, .5, .7, 1.7, 0, 'lowpass', .5); burst(900, .5, .16, 1.1, .1); note(38, .3, 7); note(50, .16, 6, .05); },
@@ -65,6 +65,8 @@ const Snd = (() => {
     obs(v) { if (live && scene === 'fala') to(V.beatB.g, .05 * (1 - v), .25); }, // interferencję słychać jako dudnienie
     error(e) { if (!live) return; to(V.err.g, Math.min(.05, e * .02), .15); V.err.f.setTargetAtTime(hz(66) * (1 + Math.min(.09, e * .012)), ac.currentTime, .1); },
     dive(d, r) { dive = d; rate = r; if (!live) return; to(V.deep.g, .06 + .2 * d, .4); to(V.deep.f, 36.7 * (1 - .22 * d), .5); to(V.deep2.g, .05 * d, .4); to(V.wind.g, .05 * d * d, .4); to(V.wind.f, 420 - 280 * d, .4); },
+    lap(n) { note(deg(n, 1), .13, 3); }, // siedem okrążeń, siedem stopni gamy
+    fly(k, on) { if (!live) return; to(V.deep.g, .05 + .15 * k, .3); to(V.deep.f, 36.7 * (1 + .5 * k), .4); to(V.wind.g, .012 + (.02 + .07 * k) * on, .3); to(V.wind.f, 260 + 1500 * k, .4); },
     mute() { on = !on; if (live) { out.gain.cancelScheduledValues(ac.currentTime); to(out.gain, on ? .85 : 0, .15); } return on; },
     sleep(s) { if (live) s ? ac.suspend() : ac.resume(); },
     tick() { if (!live || ac.state === 'suspended') return; const t = ac.currentTime;

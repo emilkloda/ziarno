@@ -66,7 +66,7 @@ const CH = [
     hush(); S.strike = 0; S.strikeK = 1.35; Snd.strike(1.1); await wait(.32);
     Snd.ignite(); Snd.set('ogien'); ease('fire', 1.2, .7); ease('reveal', 1, 7, t => t * t * (2 - t)); await wait(.9); ease('fire', 1, 2.5); await wait(.8); look('ogien', 8); await wait(5.4);
     look('blisko', 8); await say('usiadz', 0, 1); await question('p_grzeje', true); look('zar', 9); await wait(1.6);
-    more('ogien'); hint('h_dalej'); await say('cieplo', 0, .3); await say('lato', 0, .5);
+    more('ogien'); hint('h_dalej'); await say('cieplo', 0, .3); ease('sun', 1, 2.5); ease('fire', .72, 2.5); await say('lato', 0, 1.2); ease('sun', 0, 2.2); ease('fire', 1.2, 2); await say('oddaje', 0, .5); ease('fire', 1, 2.5); await say('postac', 0, .5);
   } },
   { id: 'platek', q: 'p_snieg', snd: 'platek', shape: FLAKE, view: 'platek', pre: { reveal: 1, fire: 1 }, async go(cut) {
     flake = new Flake(); flData.fill(0); sendFlake(flake); S.flT = 0; S.melt = 0; touched = false;
@@ -85,12 +85,28 @@ const CH = [
     let held = 0; mode = 'hold'; each = dt => { const on = m.down || held > 1.6; if (m.down) held += dt; part = held / 1.6; S.neu += ((on ? 1 : 0) - S.neu) * (1 - Math.pow(on ? .12 : .3, dt)); };
     await until(() => held > 1.6); mode = ''; hint(); more('neutrina'); await say('miliardy', 0, .5); await show('szklo'); await wait(1.2); hint('licznik', { n: () => num(65e9 * lived()) }, false); await beat(6);
   }, async out() { hint(); each = null; ease('neu', 0, 2.5); } },
-  { id: 'galaktyka', q: 'p_gwiazdy', snd: 'galaktyka', shape: GALAXY, view: 'galaktyka', pre: { reveal: 1, seed: 1, plant: 1, ash: 1 }, async go(cut) {
-    await wait(cut ? 0 : 1.8); await enter(GALAXY, 'galaktyka', 7, cut); await wait(cut ? 2.2 : 1.2); await say('zostawmy', 0, 1.2); if (!cut) await wait(1);
+  { id: 'uklad', q: 'p_kropki', snd: 'uklad', shape: SOLAR, view: 'uklad', pre: { reveal: 1, seed: 1, plant: 1, ash: 1 }, async go(cut) {
+    S.yr = 0; S.mark = 0; await wait(cut ? 0 : 1.4); await enter(SOLAR, 'uklad', 7, cut); await wait(cut ? 2.2 : 4); await say('planety', 0, .4); ease('mark', 1, 1.6); await say('dzis', 0, .8); more('uklad'); look('okrazenia', 6); await wait(1); await show('siedem'); await wait(2.4);
+    let v = 0, lap = 0; hint('h_okr'); mode = 'hold'; each = dt => { const n = Math.floor(S.yr), on = m.down; v += ((on ? 1 : 0) - v) * (1 - Math.pow(.06, dt)); S.yr = Math.min(7, S.yr + dt * v * .85); part = S.yr / 7; if (n > lap) { lap = n; Snd.lap(n); }
+      const k = on || S.yr > .05 && v > .3 ? 'ile' : 'h_okr'; if (!curHint || curHint.key !== k) { hintEl.classList.toggle('big', k === 'ile'); hint(k, k === 'ile' ? { n: () => Math.min(7, Math.floor(S.yr) + (S.yr < 7 ? 1 : 0)) } : 0, k !== 'ile'); } };
+    await until(() => S.yr >= 7); each = null; mode = ''; Snd.lap(8); await wait(1.3); hint(); await wait(.6); hintEl.classList.remove('big'); ease('mark', 0, 1.5); look('neptun', 6); await wait(2); await say('neptun', 0, 1);
+  }, async out() { each = null; } },
+  { id: 'galaktyka', q: 'p_gwiazdy', snd: 'galaktyka', shape: GALAXY, view: 'galaktyka', pre: {}, async go(cut) {
+    S.sq = S.road = 0; await enter(GALAXY, 'galaktyka', 7, cut); await wait(cut ? 2.2 : 1.8); await say('zostawmy', 0, 1.2); if (!cut) await wait(1);
     await say('slonca', 0, .5); more('galaktyka'); await say('sto', 0, .5); look('ziarenko', 6.5); await wait(2.5); await say('cieple', 0, 2);
   } },
+  { id: 'lot', q: 'p_dolecimy', snd: 'lot', shape: FLIGHT, view: 'lot', pre: {}, async go(cut) {
+    S.eta = S.eng = S.sq = S.road = 0; await enter(FLIGHT, 'lot', 6.5, cut); await wait(cut ? 2.2 : 1.6); await say('rakieta', 0, .4);
+    const q = trip = { tau: 0, eta: 0, x: 0, t: 0, on: false, done: false, said: 0 }; clk('wrakiecie', 'naziemi'); $('clocks').classList.add('on'); hint('h_rakieta'); mode = 'hold'; each = tripStep;
+    await until(() => q.done); mode = ''; hint(); more('lot'); await say('dolecieli', 0, .5); hush(); await enter(GALAXY, 'scisk', 5.5); S.road = 1; await wait(4); each = null; Snd.fly(0, 0);
+    await say('droga', 0, .6); ease('sq', 1, 5.5); await say('skraca', 0, 1.2); ease('sq', 0, 3.4); await say('naniby', { a: () => count(Math.round(q.tau), 'y'), b: () => count(1e5, 'y') }, .8);
+  }, async out() { $('clocks').classList.remove('on'); each = null; trip = null; ease('road', 0, 1); } },
   { id: 'siec', q: 'p_dalej', snd: 'siec', shape: WEB, view: 'siec', pre: {}, async go(cut) {
-    await enter(WEB, 'siec', 7, cut); await wait(cut ? 2.2 : 4.2); await say('galaktyka', 0, 1.6); more('siec'); await say('liczyc', 0, .5); await wait(.8); await say('male', 0, .8); await say('ale', 0, 1.2);
+    S.ex = S.dark = 0; await enter(WEB, 'siec', 7, cut); await wait(cut ? 2.2 : 4.2); await say('galaktyka', 0, 1.6); more('siec'); await say('liczyc', 0, .5); await wait(.8); await say('male', 0, .8); await say('ale', 0, 1.2);
+  } },
+  { id: 'ciemno', q: 'p_ciemno', snd: 'ciemno', shape: WEB, view: 'ciemno', pre: {}, async go(cut) {
+    S.ex = S.dark = 0; await enter(WEB, 'ciemno', 7, cut); await wait(cut ? 2.2 : 1); await say('poczatek', 0, .8); hint('h_rosnie'); await press(); Snd.plant();
+    ease('ex', 1.15, 17, t => t * (.35 + .65 * t)); await wait(.8); await say('rosnie', 0, .8); await say('gasna', 0, .5); await say('energiac', 0, .8); more('ciemno'); ease('dark', 1, 5); await wait(.6); await say('materia', 0, 1.4); await say('piec', 0, 1); await say('reszta', 0, .8);
   } },
   { id: 'grawitacja', q: 'p_trzyma', snd: 'grawitacja', shape: SPACE, view: 'siatka', pre: {}, async go(cut) {
     S.mass = 0; S.sat = .22; S.wave = 0; await enter(SPACE, 'siatka', 6.5, cut); await wait(cut ? 2.2 : 3.6); await say('grawitacja', 0, .3); await show('siatka'); await beat(6); hint('h_masa');
@@ -99,17 +115,24 @@ const CH = [
   } },
   { id: 'dziura', q: 'p_ciezkie', snd: 'dziura', shape: HOLE, view: 'dziura', pre: {}, async go(cut) {
     S.dive = 0; if (!cut) { S.mass = 1; await ease('mass', 2, 3.4, t => t * t).done(); } await enter(HOLE, 'dziura', 5.5, cut); await wait(cut ? 2.2 : 3.8); await say('dziura', 0, .4); await show('przyda'); more('dziura'); await beat(3.5);
-    dive = { T: 0, you: 0, they: 0, ev: -1, evAt: -9, rate: 1 }; mode = 'hold'; $('clocks').classList.add('on'); hint('h_nurkuj');
+    dive = { T: 0, you: 0, they: 0, ev: -1, evAt: -9, rate: 1 }; mode = 'hold'; clk('uciebie', 'wlesie'); $('clocks').classList.add('on'); hint('h_nurkuj');
     await until(() => dive.T <= 0 && dive.they > YEAR && dive.done); mode = ''; hint(); years = Math.floor(dive.they / YEAR); dove = true; dive = null; Snd.dive(0, 0);
     await say('zegar', 0, .8);
   }, async out() { $('clocks').classList.remove('on'); dive = null; Snd.dive(0, 0); S.dive = 0; } },
-  { id: 'fala', q: 'p_male', snd: 'fala', shape: WAVE, view: 'fala', pre: {}, async go(cut) {
-    S.obs = 0; S.wave = 0; S.hits = 0; S.kind = 0; flight[0] = 2; await enter(WAVE, 'fala', 6.5, cut); await wait(cut ? 2.2 : 3.6); await say('czastki'); await show('dziwne'); await beat(3.4);
+  { id: 'atom', q: 'p_male', snd: 'atom', shape: ATOM, view: 'atom', pre: {}, async go(cut) {
+    S.zoom = 0; await enter(ATOM, 'atom', 6.5, cut); await wait(cut ? 2.2 : 3.6); await say('dziel', 0, .6); await say('mgla', 0, .4); hint('h_glebiej'); await press(); hush(); Snd.plant();
+    await ease('zoom', 1, 5.5).done(); await say('jadro', 0, .8); hint('h_glebiej2'); await press(); hush(); Snd.plant(); more('atom');
+    await ease('zoom', 2, 5).done(); await say('kwarki', 0, .8); hint('h_glebiej3'); await press(); hush(); ease('zoom', 2.35, 1.3); Snd.strike(.25); await wait(1.1); ease('zoom', 2, 2.6); await say('dno', 0, .8); await say('czastki', 0, .8);
+  } },
+  { id: 'fala', q: 'p_malutkie', snd: 'fala', shape: WAVE, view: 'fala', pre: {}, async go(cut) {
+    S.obs = 0; S.wave = 0; S.hits = 0; S.kind = 0; S.vol = 0; flight[0] = 2; await enter(WAVE, 'fala', 6.5, cut); await wait(cut ? 2.2 : 3.6); await show('dziwne'); await beat(3.2);
     await volley(0, 420, 'h_sniezki'); await say('kupki', 0, .4);
     ease('hits', 0, 1.1); hush(); await wait(1); await enter(TRUNKS, 'pnie', 5.5); await wait(2.4); S.hits = 0; await show('jedna'); await beat(2.6); await volley(1, 5000, 'h_czastki'); await say('paski', 0, .8); more('fala');
     ease('wave', 1, 3); await say('fale', 0, 1.2); await say('naraz', 0, .6); hush(); hint('h_fala');
-    let since = 0; light = true; each = dt => { const seen = S.obs > .5, k = seen ? 2 : 1; if (k !== S.kind) { S.kind = k; S.hits = 0; } S.hits = Math.min(5000, S.hits + dt * (300 + S.hits * 1.2)); if (S.obs > .8) since += dt; part = since / 2.6; if (flight[0] >= 1) aim(k); flight[0] = Math.min(1, flight[0] + dt / .55); };
-    mode = 'find'; await until(() => since > 2.6); mode = ''; hint(); await say('slad', 0, 1.2); await say('spor'); await say('wolno', 0, .5);
+    let since = 0; light = true; m.on = false; // latarka zapala się dopiero, gdy widz sam poruszy kursorem
+    each = dt => { const k = S.obs > .5 ? 2 : 1; if (k !== S.kind) { S.kind = k; S.hits = 0; flight[0] = 2; } S.hits = Math.min(5000, S.hits + dt * (300 + S.hits * 1.2)); if (S.obs > .8) since += dt; part = since / 2.6;
+      if (flight[0] >= 1) { const n = ((S.hits + 250) * Math.exp(1.2 * .55) - 250) * .93; aim(k, n < 5000 ? n : 1 + Math.random() * 4999); } flight[0] = Math.min(1, flight[0] + dt / .55); };
+    mode = 'find'; await until(() => since > 2.6); mode = ''; hint(); await say('slad', 0, 1.2); await say('ktoredy', 0, .6); await say('zawsze', 0, .6); await say('spor'); await say('wolno', 0, .5);
   }, async out() { light = false; each = null; flight[0] = 2; } },
   { id: 'slonecznik', q: 'p_kwiat', snd: 'slonecznik', shape: FLOWER, view: 'slonecznik', pre: {}, async go(cut) {
     const goal = m.x > 0 ? -.34 : .34; let slack = .035, t = 0; S.lock = 0; S.arm = -1; S.ang = 137.50776 + angleOff(m.x - goal, slack); await enter(FLOWER, 'slonecznik', 6.5, cut); await wait(cut ? 2.2 : 3.8);
@@ -129,7 +152,7 @@ const CH = [
     await until(() => planted); panel('ask', false); S.ring = 9; ease('plant', 1, 4.6); await wait(4.1); S.ring = 0; Snd.plant(); await wait(.5); Snd.theme(1, .13, .5); await show('posadzone'); hint('zostaje', 0, false); await wait(1.5); panel('end', true); $('card').hidden = !flake; await until(() => false);
   } }
 ];
-let grow = null, dive = null, light = false, each = null, planted = false, part = 0, thrown = null, STEP = 1 / 60;
+let grow = null, dive = null, trip = null, light = false, each = null, planted = false, part = 0, thrown = null, STEP = 1 / 60;
 const angleOff = (x, slack) => Math.sign(x) * (Math.abs(x) < slack ? 0 : Math.pow(Math.abs(x) - slack, 1.45) * 13); // im bliżej celu, tym dokładniej
 
 /* Pytanie: przycisk, na który czeka cały film. Kliknięte zostaje na ekranie, aż padnie odpowiedź. */
@@ -139,19 +162,28 @@ async function question(key, help) { hint(); await wait(.35); curAsk = { key, he
 
 async function idleAsk(a) { await wait(8); if (curAsk === a && !a.help) { a.help = true; askText(); } } // kto się zawahał, dostaje podpowiedź
 
-/* Rzucanie przez przerwy w murze: kilka razy sam widz, potem leci już samo, coraz szybciej. */
-function aim(k) { const i = Math.min(HITS - 1, S.hits + Math.random() * 30 | 0), x = hit.x[k][i]; flight[0] = 0; flight[1] = x; flight[2] = hit.y[i]; flight[3] = Math.sign(x) || 1; }
+/* Rzucanie: kilka razy sam widz, potem leci już samo, coraz szybciej. To, co leci, zawsze ląduje w chwili i w miejscu,
+   w którym zapala się jego własny ślad: numer śladu wynika z tego, ile ich będzie w chwili lądowania. */
+function aim(k, n) { const i = clamp(Math.floor(n - .5), 0, HITS - 1), x = hit.x[k][i]; flight[0] = 0; flight[1] = x; flight[2] = hit.y[i]; flight[3] = k === 2 ? hit.side[i] : Math.sign(x) || 1; }
+function tossAt(n, aimed) { // śnieżka widza: strona i miejsce tam, gdzie padło kliknięcie (scena jest odbita, stąd minus w tap)
+  const i = n % MAN, x = aimed || (i % 2 ? -SLIT : SLIT), e = x < 0 ? -1 : 1;
+  man[i * 2] = e * (AIMX + clamp((x * e - SLIT) * .9 + (Math.random() - .5) * .3, -.85, .85)); man[i * 2 + 1] = hit.y[i]; flight[0] = 0; flight[1] = man[i * 2]; flight[2] = man[i * 2 + 1]; flight[3] = e;
+}
 async function volley(kind, goal, key) {
-  S.kind = kind; S.hits = 0; flight[0] = 2; const v = thrown = { want: 0, n: 0, idle: 0, auto: 0, dur: kind ? 1.7 : 1.05 }, NEED = 5; hint(key); mode = 'throw';
-  each = dt => { part = v.n / NEED; v.idle += dt; if (flight[0] < 1) { flight[0] = Math.min(1, flight[0] + dt / v.dur); if (flight[0] >= 1 && !v.auto) { S.hits++; Snd.hit(kind); } }
-    if (v.auto) { v.auto += dt; S.hits = Math.min(goal, NEED + goal * Math.pow(v.auto / 5.5, 2.4)); v.dur = .4; if (flight[0] >= 1 && S.hits < goal) { aim(kind); Snd.hit(kind); } return; }
-    if (v.idle > 5) v.want = 1; if (flight[0] >= 1) { if (v.n >= NEED) { v.auto = .01; mode = ''; hint(); hush(); } else if (v.want > 0) { v.want = 0; v.idle = 0; v.n++; aim(kind); const i = S.hits | 0; flight[1] = hit.x[kind][i]; flight[2] = hit.y[i]; flight[3] = Math.sign(flight[1]) || 1; Snd.toss(kind); } } };
-  await until(() => S.hits >= goal && flight[0] >= 1); each = null; flight[0] = 2; await wait(.5);
+  S.kind = kind; S.hits = 0; S.vol = 0; flight[0] = 2; const v = thrown = { want: 0, n: 0, idle: 0, auto: 0, snd: 0, dur: kind ? 1.7 : 1.05 }; hint(key); mode = 'throw';
+  const count = t => kind ? MAN + (goal - MAN) * Math.pow(t / 5.5, 3) : MAN + (goal - MAN) * Math.pow(Math.max(0, t - VOL0) / VOL1, 2);
+  each = dt => { part = v.n / MAN; v.idle += dt; if (flight[0] < 1) { flight[0] = Math.min(1, flight[0] + dt / v.dur); if (flight[0] >= 1 && !v.auto) { S.hits++; Snd.hit(kind); } }
+    if (v.auto) { v.auto += dt; const was = Math.floor(S.hits); S.hits = Math.min(goal, count(v.auto)); v.snd -= dt;
+      if (!kind) { S.vol = v.auto; if (Math.floor(S.hits) > was && v.snd <= 0) { v.snd = .11; Snd.hit(0); } } // śnieżki: każda leci osobno
+      else { S.wave = Math.max(S.wave, .42 * clamp((v.auto - .4) / 2.4)); v.dur = .5; if (flight[0] >= 1 && S.hits < goal) { aim(kind, Math.min(goal, count(v.auto + .5))); Snd.hit(kind); } } return; }
+    if (v.idle > 5) v.want = 2; if (flight[0] >= 1) { if (v.n >= MAN) { v.auto = .01; mode = ''; hint(); hush(); } else if (v.want > 0) { kind ? aim(kind, S.hits + .5) : tossAt(v.n, v.want === 1 ? v.x : 0); v.want = 0; v.idle = 0; v.n++; Snd.toss(kind); } } };
+  await until(() => S.hits >= goal && (flight[0] >= 1 || !kind)); each = null; flight[0] = 2; await wait(.5);
 }
 const panel = (id, on) => { const e = $(id); if (on) { e.classList.add('in'); void e.offsetWidth; e.classList.add('on'); } else { e.classList.remove('on'); setTimeout(() => { if (!e.classList.contains('on')) e.classList.remove('in'); }, 1200); } document.body.classList.toggle('typing', on && id === 'ask'); };
 
 let ch = 0;
-function clean() { hush(); hint(); next.classList.remove('on'); curAsk = null; part = 0; thrown = null; hintEl.classList.remove('big'); panel('ask', false); panel('end', false); for (const id of ['axis', 'clocks', 'more']) $(id).classList.remove('on'); grow = dive = each = null; light = planted = false; mode = ''; act = skip = false; Snd.fire(0); }
+let clocksFor = ['uciebie', 'wlesie']; const clk = (a, b) => { clocksFor = [a, b]; put($('la'), tr(a)); put($('lb'), tr(b)); put($('ca'), span(0)); put($('cb'), span(0)); };
+function clean() { hush(); hint(); next.classList.remove('on'); curAsk = null; part = 0; thrown = null; hintEl.classList.remove('big'); panel('ask', false); panel('end', false); for (const id of ['axis', 'clocks', 'more']) $(id).classList.remove('on'); grow = dive = trip = each = null; light = planted = false; mode = ''; act = skip = false; Snd.fire(0); }
 async function play(i, boot) {
   ++run; abort(); if (!boot) { clean(); ch = i; mark(); peek(4); $('more').classList.remove('on'); }
   try {
@@ -163,7 +195,7 @@ async function play(i, boot) {
 
 /* ---------- każda klatka ---------- */
 function frame(dt) {
-  const w = deepOn ? .25 : 1, fd = deepOn ? 0 : dt; clock += fd; STEP = fd; S.t += dt * w; S.snowT += dt * w * S.snowV; S.holeT += dt * w * (1 + 2.5 * S.dive); S.strike += fd; S.ring += fd * .42;
+  const w = deepOn ? .25 : 1, fd = deepOn ? 0 : dt; clock += fd; STEP = fd; S.t += dt * w; S.snowT += dt * w * S.snowV; S.trav += dt * w * 1.4; S.holeT += dt * w * (1 + 2.5 * S.dive); S.strike += fd; S.ring += fd * .42;
   const ez = 1 - Math.pow(.02, dt), px = reduce ? .25 : 1; m.sx += (m.x * px - m.sx) * ez; m.sy += (m.y * px - m.sy) * ez;
   if (pool.t < 1) pool.t = Math.min(1, pool.t + fd / pool.dur); if (pool.t >= 1) pool.from = pool.to; if (cam.t < 1) cam.t = Math.min(1, cam.t + fd / cam.dur);
   if (fd) {
@@ -203,18 +235,32 @@ function diveStep(dt) {
   put($('ca'), span(q.you)); put($('cb'), span(q.they));
 }
 
+/* Rakieta. Silnik daje ciężar taki jak na Ziemi (1,03 roku świetlnego na rok do kwadratu). Sekunda filmu to rok w rakiecie.
+   eta to pospieszność: rośnie równo z czasem załogi, a prędkość, zegar Ziemi i droga wynikają z niej wprost ze wzorów Einsteina. */
+const GEE = 1.0323, WIDE = 1e5, near1 = eta => { const q = 200 / (Math.exp(2 * eta) + 1); return q > 1 ? Math.floor(100 - q) + '%' : '99' + (q <= .1 ? (L ? '.' : ',') + '9'.repeat(Math.floor(-Math.log10(q))) : '') + '%'; };
+const lightYears = n => { n = Math.max(1, Math.round(n)); return num(n) + '\u00a0' + (L ? 'light year' + (n === 1 ? '' : 's') : form(n, 'rok świetlny', 'lata świetlne', 'lat świetlnych')); };
+function tripStep(dt) {
+  const q = trip, on = m.down && !q.done; S.eng += ((on ? 1 : 0) - S.eng) * (1 - Math.pow(.02, dt)); if (on) q.on = true;
+  if (q.on && !q.done) { if (on) q.eta += GEE * dt; q.tau += dt; let dx = Math.sinh(q.eta) * dt, dT = Math.cosh(q.eta) * dt; if (q.x + dx >= WIDE) { const k = (WIDE - q.x) / dx; dx *= k; dT *= k; q.done = true; } q.x += dx; q.t += dT; }
+  const v = Math.tanh(q.eta * .45), want = q.done ? .5 : 1.9 * (1 - Math.exp(-q.eta / 3.2)); S.eta += (want - S.eta) * (1 - Math.pow(q.done ? .25 : .02, dt)); S.trav += dt * v * (q.done ? 30 : 85); part = Math.min(1, q.eta / 12.2); Snd.fly(q.done ? .25 : v * (.4 + .6 * part), on ? 1 : 0);
+  if (q.done) { put($('ca'), count(Math.round(q.tau), 'y')); put($('cb'), count(WIDE, 'y')); return; }
+  const key = on ? 'lecimy' : 'h_rakieta'; if (!curHint || curHint.key !== key) hint(key, on ? { v: () => near1(q.eta), d: () => lightYears((WIDE - q.x) / Math.cosh(q.eta)) } : 0, !on);
+  const say2 = q.eta > 6.4 ? 2 : q.eta > 1.5 ? 1 : 0; if (say2 > q.said) { q.said = say2; show(say2 > 1 ? 'krocej' : 'wolniej').catch(() => {}); }
+  put($('ca'), span(q.tau * YEAR)); put($('cb'), span(q.t * YEAR));
+}
+
 function spaceStep(dt) { // satelita leci, a zegary na siatce tykają: bliżej masy wolniej
   const M = Math.min(1, S.mass), out = M < .6 && (S.sat < .24 || S.sat > .88); S.sat = (S.sat + dt / 11 * (out ? 2.6 : 1)) % 1; S.clkA += dt * 3; S.clkB += dt * 3 * M;
 }
 
 function lampStep(dt) { // latarka: czy światło kursora pada na przerwy między pniami
-  let want = 0; if (light && ray && m.on) { const s = -ray.o[2] / ray.d[2], lx = ray.o[0] + ray.d[0] * s, ly = ray.o[1] + ray.d[1] * s, k = 1 - Math.pow(.004, dt); lamp[0] += (lx - lamp[0]) * k; lamp[1] += (clamp(ly, .2, 4) - lamp[1]) * k; lamp[2] = .8; if (Math.abs(lx) < 3 && ly > -1.4 && ly < 3.6) want = 1; }
+  let want = 0; if (light && ray && m.on) { const s = -ray.o[2] / ray.d[2], lx = ray.o[0] + ray.d[0] * s, ly = ray.o[1] + ray.d[1] * s, k = 1 - Math.pow(.004, dt); lamp[0] += (lx - lamp[0]) * k; lamp[1] += (clamp(ly, .2, 4) - lamp[1]) * k; lamp[2] = .8; if (Math.abs(lx) < 3.5 && ly > -1.4 && ly < 3.6) want = 1; }
   S.obs += (want - S.obs) * (1 - Math.pow(.05, dt)); if (pool.to === TRUNKS) Snd.obs(S.obs);
 }
 
 /* =====================================================================  Widz  */
 function wake() { if (!Snd.live) { try { Snd.init(); const n = CH[ch].snd; Snd.set(''); Snd.set(n); } catch (e) { console.warn(e); } } }
-function tap() { if (mode === 'press' || mode === 'ask' && clock - askAt > .4) act = true; else if (mode === 'throw') { if (thrown) thrown.want = 1; } else if (mode === '') skip = true; }
+function tap() { if (mode === 'press' || mode === 'ask' && clock - askAt > .4) act = true; else if (mode === 'throw') { if (thrown) { thrown.want = 1; const r = toward && toward(m.x, m.y); thrown.x = r ? -(r.o[0] - r.d[0] * r.o[2] / r.d[2]) : 0; } } else if (mode === '') skip = true; }
 next.onclick = () => { wake(); next.blur(); tap(); };
 const place = e => { m.x = e.clientX / innerWidth * 2 - 1; m.y = e.clientY / innerHeight * 2 - 1; m.on = true; }; let at0 = 0, xy0 = [0, 0];
 addEventListener('pointermove', e => { if (grow && Math.hypot(e.movementX || 0, e.movementY || 0) > 1) touched = true; place(e); if (e.clientY > innerHeight * .84 || e.clientY < innerHeight * .1) peek(2.5); });
@@ -222,8 +268,8 @@ cv.addEventListener('pointerdown', e => { place(e); m.down = true; at0 = perform
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { m.down = false; });
 cv.addEventListener('click', e => { wake(); if (performance.now() - at0 < 450 && Math.hypot(e.clientX - xy0[0], e.clientY - xy0[1]) < 14) tap(); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape') return deep(false); if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'ArrowRight') { wake(); mode === 'ask' ? tap() : jump(ch + 1); } else if (e.key === 'ArrowLeft') { wake(); jump(ch - 1); } else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON' && !deepOn) { e.preventDefault(); wake(); m.down = true; if (!e.repeat) tap(); } });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape') { keep(false); return deep(false); } if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'f' || e.key === 'F') full(); else if (e.key === 'ArrowRight') { wake(); mode === 'ask' ? tap() : jump(ch + 1); } else if (e.key === 'ArrowLeft') { wake(); jump(ch - 1); } else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON' && !deepOn) { e.preventDefault(); wake(); m.down = true; if (!e.repeat) tap(); } });
 addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') m.down = false; });
 const jump = i => { if (i >= 0 && i < CH.length) { deep(false); play(i); } };
 
@@ -237,15 +283,23 @@ $('more').onclick = () => deep(true); $('close').onclick = () => deep(false); $(
 
 $('ask').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if (!q) { $('q').focus(); return; } store.set('pytanie', { q, lata: years, kiedy: new Date().toISOString() }); wake(); $('q').blur(); planted = true; });
 $('again').onclick = () => { $('q').value = ''; play(0); }; $('snd').onclick = () => { const was = Snd.live; wake(); if (was || !Snd.on) Snd.mute(); words(); }; $('lang').onclick = () => { L = 1 - L; store.set('jezyk', L); words(); };
-$('card').onclick = card;
+$('card').onclick = card; $('back').onclick = () => keep(false);
+
+/* Pełny ekran. iPhone go nie wspiera, więc przycisk tam znika. */
+const root = document.documentElement, inFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement); $('full').hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+function full() { if ($('full').hidden) return; const r = inFull() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (root.requestFullscreen || root.webkitRequestFullscreen).call(root); if (r && r.catch) r.catch(() => {}); }
+$('full').onclick = () => { full(); $('full').blur(); }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { put($('full'), tr(inFull() ? 'okno' : 'pelny')); });
 
 function words() {
   document.documentElement.lang = L ? 'en' : 'pl'; document.title = tr('tytul'); [...nav.children].forEach((b, i) => { b.textContent = ROZDZIALY[i][L]; b.setAttribute('aria-label', ROZDZIALY[i][L]); });
-  for (const [id, k] of Object.entries({ more: 'glebiej', close: 'zamknij', lang: 'jezyk', la: 'uciebie', lb: 'wlesie', dry: 'sucho', wet: 'wilgotno', plant: 'zasadz', sign: 'podpis', card: 'karta', again: 'odnowa' })) $(id).textContent = tr(k);
+  for (const [id, k] of Object.entries({ more: 'glebiej', close: 'zamknij', lang: 'jezyk', la: clocksFor[0], lb: clocksFor[1], full: inFull() ? 'okno' : 'pelny', back: 'k_wroc', down: 'k_pobierz', send: 'k_wyslij', how: 'k_jak', dry: 'sucho', wet: 'wilgotno', plant: 'zasadz', sign: 'podpis', card: 'karta', again: 'odnowa' })) $(id).textContent = tr(k);
   $('snd').textContent = tr(Snd.live && Snd.on ? 'cisza' : 'dzwiek'); $('q').placeholder = tr('pole'); $('q').setAttribute('aria-label', tr('pole')); if (cur) put(line, said(cur)); if (curAsk) askText(); if (curHint) put(hintEl, tr(curHint.key, curHint.v)); if (deepOn) facts();
 }
 
-/* ---------- pamiątka: płatek widza jako obrazek ---------- */
+/* ---------- pamiątka: płatek widza jako obrazek. Najpierw go pokazujemy, dopiero potem widz zapisuje: na telefonach
+   samo pobieranie bywa zablokowane, ale przytrzymanie obrazka albo systemowe „udostępnij” działa. ---------- */
+let shotUrl = '';
+function keep(on) { $('keep').classList.toggle('on', on); document.body.classList.toggle('deep', on); $('text').style.opacity = on ? 0 : ''; if (on) $('back').focus({ preventScroll: true }); }
 function card() {
   if (!flake) return; const w = 1200, h = 1500, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), g = x.createRadialGradient(w / 2, 600, 40, w / 2, 700, 1050); g.addColorStop(0, '#10222f'); g.addColorStop(.6, '#070d14'); g.addColorStop(1, '#04070b'); x.fillStyle = g; x.fillRect(0, 0, w, h);
   const f = flake, W = f.W, ice = i => f.when[i] ? f.s[i] : 0, sc = 4.35, rot = Math.PI / 6; x.globalCompositeOperation = 'lighter';
@@ -254,7 +308,9 @@ function card() {
     x.fillStyle = `rgba(${Math.round(mix(120, 235, cold) + 90 * warm)},${Math.round(mix(180, 246, cold) + 20 * warm)},${Math.round(255 - 110 * warm)},${clamp(v + warm * .4)})`; x.beginPath(); x.arc(px, py, sc * .62, 0, TAU); x.fill(); }
   x.globalCompositeOperation = 'source-over'; x.textAlign = 'center'; const font = s => `${s}px "Sitka Display","Iowan Old Style","Palatino Linotype",Georgia,serif`; x.fillStyle = '#e9e4d8'; x.font = font(50); x.fillText(tr('k_platek'), w / 2, 1262); x.fillStyle = '#ffb45e'; x.font = font(38);
   const y = years; if (y) x.fillText(y >= 400 ? tr('k_upadlo') : tr('k_drzewo', { y: count(y, 'y') }), w / 2, 1330); x.fillStyle = '#93a0a4'; x.font = font(28); x.fillText(new Date().toLocaleDateString(L ? 'en-GB' : 'pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }), w / 2, 1420);
-  c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = L ? 'my-snowflake.png' : 'moj-platek.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png'); return c;
+  const name = L ? 'my-snowflake.png' : 'moj-platek.png'; $('pic').src = c.toDataURL('image/png'); $('pic').alt = tr('k_platek'); keep(true); $('send').hidden = true; $('down').removeAttribute('href');
+  c.toBlob(b => { URL.revokeObjectURL(shotUrl); shotUrl = URL.createObjectURL(b); $('down').href = shotUrl; $('down').download = name; let file = null; try { file = new File([b], name, { type: 'image/png' }); } catch (e) { }
+    if (TOUCH && file && navigator.canShare && navigator.canShare({ files: [file] })) { $('send').hidden = false; $('send').onclick = () => navigator.share({ files: [file] }).catch(() => {}); } }, 'image/png'); return c;
 }
 
 /* ---------- pętla: najwyżej 60 kl./s; gdy karta nie nadąża, spada rozdzielczość, nie płynność.
@@ -267,18 +323,21 @@ function loop(now) {
 }
 document.addEventListener('visibilitychange', () => Snd.sleep(document.hidden)); addEventListener('resize', () => { if (gl && rt.length) resize(); });
 
+/* Adres z nazwą prowadzi prosto do rozdziału, np. #dziura. Numery to adresy z pierwszej wersji filmu: dalej działają. */
+const OLD = ['ogien', 'platek', 'ziarno', 'neutrina', 'galaktyka', 'siec', 'grawitacja', 'dziura', 'fala', 'slonecznik', 'powrot'], chapterAt = h => CH.findIndex(c => c.id === (OLD[h] || h));
+
 (async () => {
   const t0 = performance.now(), breath = () => new Promise(r => setTimeout(r, 0)); words(); const fail = t => { put(line, t); line.classList.add('on'); }; if (!gl) return fail(tr('brak'));
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
   requestAnimationFrame(() => requestAnimationFrame(() => { if (ch) return; cur = { key: 'slowo' }; put(line, tr('slowo')); line.classList.add('on'); })); await new Promise(r => setTimeout(r, 120));
   try {
-    initGL(); resize(); const path = [FOREST, FLAKE, FOREST, GALAXY, WEB, SPACE, HOLE, WAVE, TRUNKS, FLOWER, TREE], pairs = [[FOREST, FOREST]]; for (let i = 1; i < path.length; i++) { pairs.push([path[i - 1], path[i]], [path[i], path[i]]); } pairs.push([FLOWER, FALLEN], [FALLEN, FALLEN]);
+    initGL(); resize(); const path = [FOREST, FLAKE, FOREST, SOLAR, GALAXY, FLIGHT, GALAXY, WEB, SPACE, HOLE, ATOM, WAVE, TRUNKS, FLOWER, TREE], pairs = [[FOREST, FOREST]]; for (let i = 1; i < path.length; i++) { pairs.push([path[i - 1], path[i]], [path[i], path[i]]); } pairs.push([FLOWER, FALLEN], [FALLEN, FALLEN]);
     order(FOREST, FOREST); await breath(); const T = {}, time = async (n, f) => { const a = performance.now(); const r = await f(); T[n] = Math.round(performance.now() - a); await breath(); return r; };
     upload(FOREST, await time('las', makeForest)); for (const p of pairs) order(...p);
-    const later = [[FLAKE, makeFlake], [GALAXY, makeGalaxy], [WEB, makeWeb], [SPACE, makeSpace], [HOLE, makeHole], [WAVE, makeWave], [TRUNKS, makeTrunks], [FLOWER, makeFlower], [TREE, makeTree], [FALLEN, makeFallen]]; for (const [i, f] of later) upload(i, await time(f.name, f));
+    const later = [[FLAKE, makeFlake], [SOLAR, makeSolar], [GALAXY, makeGalaxy], [FLIGHT, makeFlight], [ATOM, makeAtom], [WEB, makeWeb], [SPACE, makeSpace], [HOLE, makeHole], [WAVE, makeWave], [TRUNKS, makeTrunks], [FLOWER, makeFlower], [TREE, makeTree], [FALLEN, makeFallen]]; for (const [i, f] of later) upload(i, await time(f.name, f));
     const lens = new Float32Array(LW * LH * LD); for (let i = 0; i < LD; i++) await time('lens' + i, () => lensTable(lensR(i), lens, i * LW * LH)); sendLens(lens);
     const t1 = performance.now(); for (const p of pairs) { const q = order(...p); while (!ready(q) && performance.now() - t0 < 2e4) await new Promise(r => setTimeout(r, 15)); finish(q); }
-    window.film = { S, m, stat, gl, pool, cam, play, jump, frame, T, card, Snd, deep, get ch() { return ch; }, get clock() { return clock; }, get dive() { return dive; }, get flake() { return flake; }, set years(v) { years = v; }, get years() { return years; }, get size() { return [W, H]; }, get mode() { return mode; }, shaderMs: Math.round(performance.now() - t1), loadMs: Math.round(performance.now() - t0) };
-    frame(0); requestAnimationFrame(loop); cv.classList.add('on'); const h = parseInt(location.hash.slice(1)); if (h > 0 && h < CH.length) { first = false; play(h); } else play(0, true);
+    window.film = { S, m, stat, gl, pool, cam, play, jump, frame, T, card, Snd, deep, get ch() { return ch; }, get clock() { return clock; }, get dive() { return dive; }, get trip() { return trip; }, get flake() { return flake; }, set years(v) { years = v; }, get years() { return years; }, get size() { return [W, H]; }, get mode() { return mode; }, shaderMs: Math.round(performance.now() - t1), loadMs: Math.round(performance.now() - t0) };
+    frame(0); requestAnimationFrame(loop); cv.classList.add('on'); const h = chapterAt(location.hash.slice(1)); if (h > 0) { first = false; play(h); } else play(0, true);
   } catch (e) { console.error(e); fail(String(e.message || e).slice(0, 300)); }
 })();
