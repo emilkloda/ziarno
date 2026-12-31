@@ -148,7 +148,9 @@ const CH = [
     ease('age', goal, fallen ? 9 : 5 + 5 * goal, t => 1 - Math.pow(1 - t, 2.2)); await wait(1.4); await say('minelo', { m: () => span(lived()), y: () => count(y, 'y') }, 1);
     if (goal > .5 || fallen) Snd.theme(0, .2, .7); more('powrot'); await say(fallen ? 'upadlo' : y < 30 ? 'mlode' : 'stare', 0, 1); await say('skladniki', 0, .8); await say('punkty', { N: () => num(N), d: () => tr(fallen ? 'd_las' : 'd_drzewo') }, .5);
     look('pytanie', 9); await say('pyta', 0, 1.2); await say('przestaja', 0, .8); Snd.set('koniec'); await say('niemusisz', 0, 1.6); await show('pytanie'); await wait(1); panel('ask', true); if (!LITE) $('q').focus({ preventScroll: true });
-    await until(() => planted); panel('ask', false); S.ring = 9; ease('plant', 1, 4.6); await wait(4.1); S.ring = 0; Snd.plant(); await wait(.5); Snd.theme(1, .13, .5); await show('posadzone'); hint('zostaje', 0, false); await wait(1.5); panel('end', true); tally(16, 'koniec', 'Koniec filmu'); $('card').hidden = !flake; await until(() => false);
+    await until(() => planted); panel('ask', false); S.ring = 9; ease('plant', 1, 4.6); await wait(4.1); S.ring = 0; Snd.plant(); await wait(.5); Snd.theme(1, .13, .5); await show('posadzone'); tally(16, 'koniec', 'Koniec filmu'); await wait(4);
+    shared = 0; $('who').value = ''; await show('wyslac'); hint('dokogo', 0, false); await wait(.6); panel('share', true); await until(() => shared); panel('share', false); hint(); // 1: zostaje u widza, 2: wysłane
+    await show(shared === 2 ? 'polecialo' : 'posadzone'); hint(shared === 2 ? 'zostajetez' : 'zostaje', 0, false); await wait(1.5); panel('end', true); $('card').hidden = !flake; await until(() => false);
   } }
 ];
 let grow = null, dive = null, trip = null, light = false, each = null, planted = false, part = 0, thrown = null, STEP = 1 / 60;
@@ -178,18 +180,18 @@ async function volley(kind, goal, key) {
     if (v.idle > 5) v.want = 2; if (flight[0] >= 1) { if (v.n >= MAN) { v.auto = .01; mode = ''; hint(); hush(); } else if (v.want > 0) { kind ? aim(kind, S.hits + .5) : tossAt(v.n, v.want === 1 ? v.x : 0); if (kind) v.dur = [2.9, 2.3, 1.8, 1.4, 1.4][v.n]; v.want = 0; v.idle = 0; v.n++; Snd.toss(kind); } } };
   await until(() => S.hits >= goal && (flight[0] >= 1 || !kind)); each = null; flight[0] = 2; await wait(.5);
 }
-const panel = (id, on) => { const e = $(id); if (on) { e.classList.add('in'); void e.offsetWidth; e.classList.add('on'); } else { e.classList.remove('on'); setTimeout(() => { if (!e.classList.contains('on')) e.classList.remove('in'); }, 1200); } document.body.classList.toggle('typing', on && id === 'ask'); };
+const panel = (id, on) => { const e = $(id); if (on) { e.classList.add('in'); void e.offsetWidth; e.classList.add('on'); } else { e.classList.remove('on'); setTimeout(() => { if (!e.classList.contains('on')) e.classList.remove('in'); }, 1200); } document.body.classList.toggle('typing', on && id !== 'end'); };
 
 let ch = 0;
 /* Licznik (GoatCounter, bez ciasteczek): każdy rozdział raz na wejście. „film-” to oglądanie od początku, „skok-” po wybraniu rozdziału z menu lub linku.
-   Wpisane przez widza pytanie nigdy nie jest wysyłane. Gdy licznik jest zablokowany, film działa zwyczajnie. */
+   Pytanie widza nigdy nie trafia do licznika. Gdy licznik jest zablokowany, film działa zwyczajnie. */
 let origin0 = 0; const counted = new Set();
 function tally(n, id, title) {
   const path = (origin0 ? 'skok-' : 'film-') + String(n).padStart(2, '0') + '-' + id, name = (origin0 ? 'Skok: ' : 'Film: ') + title; if (counted.has(path)) return; counted.add(path);
   const go = left => { try { const g = window.goatcounter; if (g && g.count) g.count({ path, title: name, event: true }); else if (left) setTimeout(go, 1000, left - 1); } catch (e) { } }; go(60);
 }
 let clocksFor = ['uciebie', 'wlesie']; const clk = (a, b) => { clocksFor = [a, b]; put($('la'), tr(a)); put($('lb'), tr(b)); put($('ca'), span(0)); put($('cb'), span(0)); };
-function clean() { hush(); hint(); next.classList.remove('on'); curAsk = null; part = 0; thrown = null; hintEl.classList.remove('big'); panel('ask', false); panel('end', false); for (const id of ['axis', 'clocks', 'more']) $(id).classList.remove('on'); grow = dive = trip = each = null; light = planted = false; mode = ''; act = skip = false; Snd.fire(0); }
+function clean() { hush(); hint(); next.classList.remove('on'); curAsk = null; part = 0; thrown = null; hintEl.classList.remove('big'); panel('ask', false); panel('share', false); panel('end', false); for (const id of ['axis', 'clocks', 'more']) $(id).classList.remove('on'); grow = dive = trip = each = null; light = planted = false; mode = ''; act = skip = false; Snd.fire(0); }
 async function play(i, boot) {
   ++run; abort(); origin0 = i; if (!boot) { clean(); ch = i; mark(); peek(4); $('more').classList.remove('on'); }
   try {
@@ -288,6 +290,15 @@ function facts() { const box = $('facts'); box.textContent = ''; for (const [a, 
 $('more').onclick = () => deep(true); $('close').onclick = () => deep(false); $('deep').addEventListener('click', e => { if (e.target === $('deep') || e.target === $('facts')) deep(false); });
 
 $('ask').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if (!q) { $('q').focus(); return; } store.set('pytanie', { q, lata: years, kiedy: new Date().toISOString() }); wake(); $('q').blur(); planted = true; });
+/* Pytanie wychodzi z przeglądarki tylko wtedy, gdy widz sam naciśnie „Wyślij”. Trafia do Formularza Google; jego odpowiedzi nie da się odczytać, widać tylko brak połączenia. */
+let shared = 0; const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSeIhJNZm6QXUvgUZNhm6OsNBj1lQMjKqgzLaPnb0sKN2FW1IQ/formResponse';
+$('share').addEventListener('submit', async e => {
+  e.preventDefault(); const b = $('fly'); if (b.disabled) return; b.disabled = true; wake(); $('who').blur();
+  try { await Promise.race([fetch(FORM, { method: 'POST', mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', body: new URLSearchParams({ 'entry.380280069': $('q').value.trim().slice(0, 140), 'entry.1916858881': $('who').value.trim().slice(0, 40) }) }), new Promise((_, no) => setTimeout(no, 12000))]); shared = 2; }
+  catch (x) { hint('niedoszlo', 0, false); }
+  b.disabled = false;
+});
+$('stay').onclick = () => { wake(); $('stay').blur(); shared = 1; };
 $('again').onclick = () => { $('q').value = ''; play(0); }; $('snd').onclick = () => { const was = Snd.live; wake(); if (was || !Snd.on) Snd.mute(); words(); }; $('lang').onclick = () => { L = 1 - L; store.set('jezyk', L); words(); };
 $('card').onclick = card; $('back').onclick = () => keep(false);
 
@@ -298,8 +309,8 @@ $('full').onclick = () => { full(); $('full').blur(); }; for (const n of ['fulls
 
 function words() {
   document.documentElement.lang = L ? 'en' : 'pl'; document.title = tr('tytul'); [...nav.children].forEach((b, i) => { b.textContent = ROZDZIALY[i][L]; b.setAttribute('aria-label', ROZDZIALY[i][L]); });
-  for (const [id, k] of Object.entries({ more: 'glebiej', close: 'zamknij', lang: 'jezyk', la: clocksFor[0], lb: clocksFor[1], full: inFull() ? 'okno' : 'pelny', back: 'k_wroc', down: 'k_pobierz', send: 'k_wyslij', how: 'k_jak', dry: 'sucho', wet: 'wilgotno', plant: 'zasadz', sign: 'podpis', card: 'karta', again: 'odnowa' })) $(id).textContent = tr(k);
-  $('snd').textContent = tr(Snd.live && Snd.on ? 'cisza' : 'dzwiek'); $('q').placeholder = tr('pole'); $('q').setAttribute('aria-label', tr('pole')); if (cur) put(line, said(cur)); if (curAsk) askText(); if (curHint) put(hintEl, tr(curHint.key, curHint.v)); if (deepOn) facts();
+  for (const [id, k] of Object.entries({ more: 'glebiej', close: 'zamknij', lang: 'jezyk', la: clocksFor[0], lb: clocksFor[1], full: inFull() ? 'okno' : 'pelny', back: 'k_wroc', down: 'k_pobierz', send: 'k_wyslij', how: 'k_jak', dry: 'sucho', wet: 'wilgotno', plant: 'zasadz', fly: 'wyslij', stay: 'dlasiebie', card: 'karta', again: 'odnowa' })) $(id).textContent = tr(k);
+  $('snd').textContent = tr(Snd.live && Snd.on ? 'cisza' : 'dzwiek'); $('q').placeholder = tr('pole'); $('q').setAttribute('aria-label', tr('pole')); $('who').placeholder = tr('kto'); $('who').setAttribute('aria-label', tr('kto')); if (cur) put(line, said(cur)); if (curAsk) askText(); if (curHint) put(hintEl, tr(curHint.key, curHint.v)); if (deepOn) facts();
 }
 
 /* ---------- pamiątka: płatek widza jako obrazek. Najpierw go pokazujemy, dopiero potem widz zapisuje: na telefonach
