@@ -148,7 +148,7 @@ const CH = [
     ease('age', goal, fallen ? 9 : 5 + 5 * goal, t => 1 - Math.pow(1 - t, 2.2)); await wait(1.4); await say('minelo', { m: () => span(lived()), y: () => count(y, 'y') }, 1);
     if (goal > .5 || fallen) Snd.theme(0, .2, .7); more('powrot'); await say(fallen ? 'upadlo' : y < 30 ? 'mlode' : 'stare', 0, 1); await say('skladniki', 0, .8); await say('punkty', { N: () => num(N), d: () => tr(fallen ? 'd_las' : 'd_drzewo') }, .5);
     look('pytanie', 9); await say('pyta', 0, 1.2); await say('przestaja', 0, .8); Snd.set('koniec'); await say('niemusisz', 0, 1.6); await show('pytanie'); await wait(1); panel('ask', true); if (!LITE) $('q').focus({ preventScroll: true });
-    await until(() => planted); panel('ask', false); S.ring = 9; ease('plant', 1, 4.6); await wait(4.1); S.ring = 0; Snd.plant(); await wait(.5); Snd.theme(1, .13, .5); await show('posadzone'); hint('zostaje', 0, false); await wait(1.5); panel('end', true); $('card').hidden = !flake; await until(() => false);
+    await until(() => planted); panel('ask', false); S.ring = 9; ease('plant', 1, 4.6); await wait(4.1); S.ring = 0; Snd.plant(); await wait(.5); Snd.theme(1, .13, .5); await show('posadzone'); hint('zostaje', 0, false); await wait(1.5); panel('end', true); tally(16, 'koniec', 'Koniec filmu'); $('card').hidden = !flake; await until(() => false);
   } }
 ];
 let grow = null, dive = null, trip = null, light = false, each = null, planted = false, part = 0, thrown = null, STEP = 1 / 60;
@@ -181,14 +181,21 @@ async function volley(kind, goal, key) {
 const panel = (id, on) => { const e = $(id); if (on) { e.classList.add('in'); void e.offsetWidth; e.classList.add('on'); } else { e.classList.remove('on'); setTimeout(() => { if (!e.classList.contains('on')) e.classList.remove('in'); }, 1200); } document.body.classList.toggle('typing', on && id === 'ask'); };
 
 let ch = 0;
+/* Licznik (GoatCounter, bez ciasteczek): każdy rozdział raz na wejście. „film-” to oglądanie od początku, „skok-” po wybraniu rozdziału z menu lub linku.
+   Wpisane przez widza pytanie nigdy nie jest wysyłane. Gdy licznik jest zablokowany, film działa zwyczajnie. */
+let origin0 = 0; const counted = new Set();
+function tally(n, id, title) {
+  const path = (origin0 ? 'skok-' : 'film-') + String(n).padStart(2, '0') + '-' + id, name = (origin0 ? 'Skok: ' : 'Film: ') + title; if (counted.has(path)) return; counted.add(path);
+  const go = left => { try { const g = window.goatcounter; if (g && g.count) g.count({ path, title: name, event: true }); else if (left) setTimeout(go, 1000, left - 1); } catch (e) { } }; go(60);
+}
 let clocksFor = ['uciebie', 'wlesie']; const clk = (a, b) => { clocksFor = [a, b]; put($('la'), tr(a)); put($('lb'), tr(b)); put($('ca'), span(0)); put($('cb'), span(0)); };
 function clean() { hush(); hint(); next.classList.remove('on'); curAsk = null; part = 0; thrown = null; hintEl.classList.remove('big'); panel('ask', false); panel('end', false); for (const id of ['axis', 'clocks', 'more']) $(id).classList.remove('on'); grow = dive = trip = each = null; light = planted = false; mode = ''; act = skip = false; Snd.fire(0); }
 async function play(i, boot) {
-  ++run; abort(); if (!boot) { clean(); ch = i; mark(); peek(4); $('more').classList.remove('on'); }
+  ++run; abort(); origin0 = i; if (!boot) { clean(); ch = i; mark(); peek(4); $('more').classList.remove('on'); }
   try {
     if (!boot) { ease('dim', 0, .5, t => t); await wait(.55); const d = S.dim; Object.assign(S, S0, CH[i].pre); S.dim = d; }
     for (let k = i; k < CH.length; k++) { if (k > i) { await question(CH[k].q); if (CH[k - 1].out) await CH[k - 1].out(); } else if (k > 0) await show(CH[k].q, 0, true);
-      ch = k; $('more').classList.remove('on'); mark(); peek(4); Snd.set(CH[k].snd); await CH[k].go(k === i); }
+      ch = k; $('more').classList.remove('on'); mark(); peek(4); tally(k + 1, CH[k].id, ROZDZIALY[k][0]); Snd.set(CH[k].snd); await CH[k].go(k === i); }
   } catch (e) { if (e !== CANCEL) { console.error(e); throw e; } }
 }
 
