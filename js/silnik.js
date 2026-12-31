@@ -6,7 +6,7 @@
 const FOREST = 0, FLAKE = 1, GALAXY = 2, WEB = 3, HOLE = 4, WAVE = 5, FLOWER = 6, TREE = 7, FALLEN = 8, SPACE = 9, TRUNKS = 10, SOLAR = 11, FLIGHT = 12, ATOM = 13;
 
 // Stan sceny. Liczby zmienia reżyser, karta graficzna dostaje je w każdej klatce.
-const S0 = { fire: 0, reveal: 0, strike: 9, strikeK: 0, seed: 0, ring: 9, neu: 0, snowV: 1, melt: 0, flT: 0, dive: 0, obs: 0, ang: 137.50776, lock: 1, arm: -1, armN: 55, age: 1, plant: 0, ash: 0, dim: 1, mass: 0, sat: .5, clkA: 0, clkB: 0, wave: 0, hits: 0, kind: 0, vol: 0, sun: 0, yr: 0, mark: 0, eta: 0, trav: 0, eng: 0, sq: 0, road: 0, ex: 0, dark: 0, zoom: 0 };
+const S0 = { fire: 0, reveal: 0, strike: 9, strikeK: 0, seed: 0, ring: 9, neu: 0, snowV: 1, melt: 0, flT: 0, dive: 0, obs: 0, ang: 137.50776, lock: 1, arm: -1, armN: 55, age: 1, plant: 0, ash: 0, dim: 1, mass: 0, sat: .5, clkA: 0, clkB: 0, wave: 0, hits: 0, kind: 0, vol: 0, back: 0, sun: 0, yr: 0, mark: 0, eta: 0, trav: 0, eng: 0, sq: 0, road: 0, ex: 0, dark: 0, zoom: 0 };
 const flight = [2, 0, 1, 1], man = new Float32Array(10); // to, co właśnie leci: czas 0..1, cel x, cel y, strona; man: ślady śnieżek rzuconych przez widza
 const S = { ...S0, snowT: 0, holeT: 0, t: 0 };
 const m = { x: 0, y: 0, sx: 0, sy: 0, on: false, down: false, moved: 0 };
@@ -26,7 +26,7 @@ const v3 = a => `vec3(${a.map(x => x.toFixed(3)).join(',')})`;
 const POINT_VS = `
 layout(location=0) in vec4 aP; layout(location=1) in vec4 aC; layout(location=2) in vec4 bP; layout(location=3) in vec4 bC; layout(location=4) in vec4 aR;
 uniform mat4 uV,uPr; uniform mat3 uTilt; uniform vec3 uCam,uLamp;
-uniform float uMix,uT,uH,uFocus,uAper,uExpo,uAng,uObs,uFog,uSize,uFire,uReveal,uStrike,uStrikeK,uSeed,uRing,uNeu,uSnowT,uMelt,uFlT,uHoleT,uLock,uArm,uArmN,uAge,uPlant,uDive,uAsh,uMass,uSat,uClkA,uClkB,uWave,uHits,uKind,uVol,uSun,uYr,uMark,uEta,uTrav,uEng,uSq,uRoad,uEx,uDark,uZoom; uniform vec4 uShot; uniform vec2 uMan[5]; uniform vec4 uPl[8]; uniform sampler2D uPath;
+uniform float uMix,uT,uH,uFocus,uAper,uExpo,uAng,uObs,uFog,uSize,uFire,uReveal,uStrike,uStrikeK,uSeed,uRing,uNeu,uSnowT,uMelt,uFlT,uHoleT,uLock,uArm,uArmN,uAge,uPlant,uDive,uAsh,uMass,uSat,uClkA,uClkB,uWave,uHits,uKind,uVol,uBack,uSun,uYr,uMark,uEta,uTrav,uEng,uSq,uRoad,uEx,uDark,uZoom; uniform vec4 uShot; uniform vec2 uMan[5]; uniform vec4 uPl[8]; uniform sampler2D uPath;
 uniform sampler3D uLens; uniform sampler2D uFl;
 out vec4 vC; out float vS;
 const float PI=3.14159265, BH=${BH.toFixed(3)}, SL=${SLIT.toFixed(3)}; const vec3 FP=${v3([FP[0], groundH(FP[0], FP[2]), FP[2]])}, SPOT=${v3([SPOT[0], groundH(SPOT[0], SPOT[2]) + .12, SPOT[2]])};
@@ -127,7 +127,7 @@ Q flake(vec4 P,vec4 C){
 Q hole(vec4 P,vec4 C){
   Q q; q.sz=1.; float kind=P.w,r; vec3 X; bool star=kind>1.5&&kind<3.5; float R=length(uCam)/BH; vec3 eo=normalize(uCam);
   if(star){ X=P.xyz*R*.97; r=R*.97; }
-  else { r=P.x; float a=P.y-uHoleT*7.*pow(r,-1.5); X=vec3(cos(a)*r,P.z,sin(a)*r); }
+  else { r=P.x; float a=P.y+uHoleT*7.*pow(r,-1.5); X=vec3(cos(a)*r,P.z,sin(a)*r); }
   vec3 ep=normalize(X); float c=clamp(dot(eo,ep),-1.,1.), ps=acos(c); vec3 t=ep-c*eo; t/=max(length(t),1e-4);
   bool sec=(kind>.5&&kind<1.5)||(kind>2.5&&kind<3.5); float ph=ps; if(sec){ph=2.*PI-ps;t=-t;}
   float u0=1.0005/R,u1=1./5.9,lx=clamp((1./max(r,6.)-u0)/(u1-u0),0.,1.)*(${LW - 1}./${LW}.)+.5/${LW}.;
@@ -138,7 +138,7 @@ Q hole(vec4 P,vec4 C){
   else {
     float b=sin(al)*R/sqrt(1.-2./R), Lz=b*dot(cross(t,eo),vec3(0.,-1.,0.)), g=sqrt(1.-3./r)/(1.-pow(r,-1.5)*Lz); // grawitacja i Doppler
     float flat0=r/R*max(.12,abs(cos(ps))*.5+.2), mag=clamp(da*sin(al)/max(.02,flat0*sin(ps)*r/R)*.9,.12,3.), h=clamp(g*pow(9./r,.55),0.,1.7);
-    if(kind<3.5){ q.c=mix(vec3(.95,.2,.05),vec3(1.,.62,.27),smoothstep(.35,.85,h)); q.c=mix(q.c,vec3(1.,.93,.84),smoothstep(.85,1.45,h)); q.b*=pow(g,3.)*mag*1.5; if(sec)q.b*=1.1; }
+    if(kind<3.5){ q.c=mix(vec3(.95,.2,.05),vec3(1.,.62,.27),smoothstep(.35,.85,h)); q.c=mix(q.c,vec3(1.,.93,.84),smoothstep(.85,1.45,h)); q.b*=pow(g,3.)*mag*1.5; if(sec)q.b*=1.1; float front=dot(normalize(X.xz),normalize(eo.xz)); q.b*=mix(1.,mix(1.35,.07,smoothstep(-.12,.3,front)),uBack); } // uBack: na chwilę świeci tylko tył dysku
   }
   return q;
 }
@@ -175,17 +175,25 @@ Q wave(vec4 P,vec4 C){
     }
     see=max(uWave,see*live*.95); float crest=.3+.7*pow(clamp(h*.5+.5,0.,1.),2.); q.p.y*=see; q.b*=mix(.016,.012+I*crest*1.7,see)*mix(1.,.07,smoothstep(ZW-1.6,ZW-.5,z)); /* brzeg pochłania falę */ q.c=mix(vec3(.16,.42,.62),vec3(.86,.96,1.),clamp(I*crest*1.2,0.,1.)*see); q.p.x+=(aR.y-.5)*.05;
   }
-  else if(P.w>4.5&&P.w<5.5){ // cząstka: idzie obiema stronami naraz, dopóki nikt nie podgląda, a na brzegu jest już tylko w jednym miejscu
-    float tz=Z0/(Z0+ZW), b=clamp(t/tz,0.,1.), a=clamp((t-tz)/(1.-tz),0.,1.); vec3 to=vec3(uShot.y,.1,ZW+(uShot.z-1.2)*${DEEP});
-    if(uObs>.5){ vec3 g=vec3(uShot.w*SL,.3,0.); q.p=(t<tz?mix(vec3(0.,.42,-Z0),g,vec3(smoothstep(.3,1.,b),b,b)):mix(g,to,a)+vec3(0.,sin(PI*a)*.2,0.))+P.xyz; }
-    else { float side=aR.x<.5?-1.:1., e=smoothstep(.45,1.,b), r=a*ZW, d=(aR.y+aR.z+aR.w-1.5)*(fract(aR.x*17.)<.62?${BEAM[0][1]}*sqrt(1.+r*r*${((LAM / Math.PI / BEAM[0][1] ** 2) ** 2).toFixed(4)}):.12+.62*r), zf=sqrt(max(r*r-d*d,.0004));
-      q.p=t<tz?vec3(mix(0.,side*SL,e)+P.x*(1.+1.2*e),mix(.42,.3,b)+P.y,mix(-Z0,0.,b)+P.z):vec3(side*SL+d+P.x*1.2*(1.-a),.3+P.y*1.6,zf+P.z*.8);
-      float I=two(side*SL+d,zf,1.)/max(two(side*SL+d,zf,0.),.02); if(t>tz) q.b*=mix(1.,.1+I*.9,smoothstep(0.,.3,a))*1.3; float c=smoothstep(.86,1.,a); q.p=mix(q.p,to+P.xyz*.8,c*c); q.b*=1.+c; }
-    q.b*=smoothstep(0.,.05,t)*step(t,.999)*.8; q.c=vec3(1.,.66,.3); q.sz=1.1; gAdd=.85;
+  else if(P.w>4.5&&P.w<5.5){ // elektron: jedna mgiełka, która płynie prosto jak fala przez obie przerwy, a na brzegu cała naraz znika i zostaje kropka
+    float tz=Z0/(Z0+ZW); q.c=vec3(1.,.66,.3); gAdd=.85;
+    if(uObs>.5){ // podejrzany leci jedną drogą
+      float b=clamp(t/tz,0.,1.), a=clamp((t-tz)/(1.-tz),0.,1.); vec3 to=vec3(uShot.y,.1,ZW+(uShot.z-1.2)*${DEEP}), g=vec3(uShot.w*SL,.3,0.);
+      q.p=(t<tz?mix(vec3(0.,.42,-Z0),g,b):mix(g,to,a))+P.xyz; q.b*=smoothstep(0.,.05,t)*step(t,.999)*step(P.w,5.1)*.8; q.sz=1.1;
+    } else {
+      vec3 g=P.xyz*10.; float s=smoothstep(0.,.3,t), x=g.x*mix(.12,2.7,s), m=zp+g.z*mix(.12,.75,s), side=x<0.?-1.:1., d=x-side*SL; // m: jak daleko zaszedł ten kawałek mgiełki
+      float ph=k*m-ang, I=1.; q.p=vec3(x,mix(.42,.2,s)+g.y*mix(.1,.06,s),m);
+      if(m>0.){ // za pniami: tylko to, co trafiło w przerwę, i już jako dwie nakładające się fale
+        const float zr=${(Math.PI * BEAM[0][1] ** 2 / LAM).toFixed(3)}; float r=m, D, z;
+        if(fract(aR.x*17.)<.6){ D=d*sqrt(1.+r*r/(zr*zr)); z=r-D*D/(2.*(r+zr*zr/r)); } else { D=d*.5+(aR.y+aR.z+aR.w-1.5)*.95*r; z=sqrt(max(r*r-D*D,0.)); }
+        q.p.x=side*SL+D; q.p.z=z; I=min(two(q.p.x,max(z,.05),1.)/max(two(q.p.x,max(z,.05),0.),.02),2.)*smoothstep(1.25,.95,abs(d))*mix(1.1,2.,r/ZW)*smoothstep(ZW+.5,ZW-.2,z);
+      } else I=mix(1.,.15,smoothstep(-.35,0.,m)*smoothstep(.95,1.25,abs(d)));
+      q.b*=I*mix(1.,.12+1.5*pow(.5+.5*cos(ph),2.),s)*mix(.3,1.,s)*smoothstep(0.,.05,t)*smoothstep(1.,.96,t)*.5; q.sz=1.05;
+    }
   }
   else if(P.w>5.5){ // kropki na brzegu
     float id=(P.w-6.)*${HITS}., age=uHits-id, few=smoothstep(900.,30.,uHits), flash=exp(-max(age,0.)*1.1)*smoothstep(400.,40.,uHits); q.p=vec3(uKind<1.5?P.x:P.y,.05,ZW+(C.r*2.55-1.2)*${DEEP});
-    q.b=step(0.,age)*(mix(.24,.85,few)+flash*1.2)*step(id,uHits)*step(.5,uKind); q.sz=mix(1.,3.,few)+flash*3.; q.c=vec3(1.,.64,.27); gCoc=.2; gAdd=.5;
+    q.b=step(0.,age)*(mix(.24,.85,few)+flash*1.2)*step(id,uHits)*step(.5,uKind); q.sz=mix(1.,3.,few)+flash*mix(3.,7.,smoothstep(12.,2.,uHits)); q.c=vec3(1.,.64,.27); gCoc=.2; gAdd=.5;
   }
   if(P.w<2.5){ float L=uObs*2.6/(.6+dot(q.p-uLamp,q.p-uLamp)*.9); q.c=mix(q.c,vec3(1.,.66,.32),clamp(L*.8,0.,.92)); q.b*=1.+L*(P.w>.5&&P.w<1.5?2.4:.5); }
   return q;
@@ -228,15 +236,17 @@ Q flower(vec4 P,vec4 C){
 }
 
 mat2 rot(float a){ return mat2(cos(a),sin(a),-sin(a),cos(a)); }
-/* ---------- Układ Słoneczny: uPl = miejsce, kąt i promień planety ---------- */
+/* ---------- Układ Słoneczny: uPl = miejsce, kąt i promień planety. Wszystko obiega Słońce i obraca się przeciwnie do zegara (patrząc z północy),
+   tylko Wenus kręci się na odwrót, a Uran leży na boku. Tempo obrotów planet w prawdziwych proporcjach ---------- */
+const float SPIN[8]=float[8](.0035,-.0009,.21,.2,.5,.47,.29,.31);
 Q solar(vec4 P,vec4 C){
   Q q; q.star=0.; q.sz=1.; q.c=C.rgb; q.b=C.a*C.a; q.p=P.xyz; float w=P.w; const float SR=${SUNR.toFixed(2)};
-  if(w<.5){ vec3 n=P.xyz; n.xz=rot(uT*.05)*n.xz; float g=vn(n*7.+vec3(0.,0.,uT*.22)), g2=vn(n*19.-uT*.3), mu=dot(n,normalize(uCam-n*SR)), h=clamp(g*.9+g2*.7-.35+.3*mu,0.,1.); q.p=n*SR*(1.+.015*g2); q.c=mix(vec3(1.,.4,.07),vec3(1.,.84,.46),h); q.b=smoothstep(0.,.12,mu)*(.05+.3*h*h)*(.45+.55*mu); q.sz=1.3; }
-  else if(w<8.5){ int i=int(w-.5); vec4 o=uPl[i]; vec3 n=P.xyz; n.xz=rot(uT*(i==4||i==5?.5:.3))*n.xz; if(i==5) n.xy=rot(.47)*n.xy; vec3 O=vec3(o.x,0.,o.y); float day=dot(n,-normalize(O)); q.p=O+n*o.w; q.b*=(smoothstep(-.12,.45,day)*.95+.03)*smoothstep(-.02,.2,dot(n,normalize(uCam-O)))*(i<4?.13:.2); q.sz=.8; }
+  if(w<.5){ vec3 n=P.xyz; n.xz=rot(-uT*.05)*n.xz; float g=vn(n*7.+vec3(0.,0.,uT*.22)), g2=vn(n*19.-uT*.3), mu=dot(n,normalize(uCam-n*SR)), h=clamp(g*.9+g2*.7-.35+.3*mu,0.,1.); q.p=n*SR*(1.+.015*g2); q.c=mix(vec3(1.,.4,.07),vec3(1.,.84,.46),h); q.b=smoothstep(0.,.12,mu)*(.05+.3*h*h)*(.45+.55*mu); q.sz=1.3; }
+  else if(w<8.5){ int i=int(w-.5); vec4 o=uPl[i]; vec3 n=P.xyz; n.xz=rot(-uT*SPIN[i])*n.xz; if(i==5) n.xy=rot(.47)*n.xy; if(i==6) n.xy=rot(1.71)*n.xy; vec3 O=vec3(o.x,0.,o.y); float day=dot(n,-normalize(O)); q.p=O+n*o.w; q.b*=(smoothstep(-.12,.45,day)*.95+.03)*smoothstep(-.02,.2,dot(n,normalize(uCam-O)))*(i<4?.13:.2); q.sz=.8; }
   else if(w<9.5){ float l=fract(aR.x+uT*(.05+.06*aR.y)), a=vn(P.xyz*3.+uT*.1); q.p=P.xyz*SR*(1.+l*(.35+.9*a*a)); q.b*=(1.-l)*(1.-l)*.4; }
   else if(w<18.5){ vec4 o=uPl[int(w-9.5)]; float a=P.x*2.*PI, d=fract((o.z-a)/(2.*PI)); q.p=vec3(cos(a)*P.y,0.,-sin(a)*P.y)+(aR.xyz-.5)*.02; q.b*=.2+1.5*exp(-d*6.); q.sz=.8; gAdd=.6; }
   else if(w<25.){ float a=P.y*2.*PI+uYr*2.*PI*pow(P.x/2.05,-3.); q.p=vec3(cos(a)*P.x,P.z,-sin(a)*P.x); }
-  else if(w<35.){ vec4 o=uPl[5]; float a=P.y*2.*PI+uT*.4; vec3 r=vec3(cos(a)*P.x,P.z,sin(a)*P.x)*o.w; r.xy=rot(.47)*r.xy; vec3 O=vec3(o.x,0.,o.y), s=normalize(O); float t=dot(r,s); q.p=O+r; if(t>0.&&length(r-s*t)<o.w) q.b*=.1; vec3 v=normalize(uCam-O); float b=dot(r,v); if(b<0.&&length(r-v*b)<o.w) q.b=0.; q.b*=.3; q.sz=.7; }
+  else if(w<35.){ vec4 o=uPl[5]; float a=P.y*2.*PI-uT*.4; vec3 r=vec3(cos(a)*P.x,P.z,sin(a)*P.x)*o.w; r.xy=rot(.47)*r.xy; vec3 O=vec3(o.x,0.,o.y), s=normalize(O); float t=dot(r,s); q.p=O+r; if(t>0.&&length(r-s*t)<o.w) q.b*=.1; vec3 v=normalize(uCam-O); float b=dot(r,v); if(b<0.&&length(r-v*b)<o.w) q.b=0.; q.b*=.3; q.sz=.7; }
   else if(w<45.){ q.star=1.; q.b*=.8+.35*sin(uT*(1.+3.*aR.x)+aR.y*40.); }
   else { vec4 o=uPl[2]; float a=P.x*2.*PI, r=.3+.02*sin(uT*2.4)+P.y*.007; vec3 z=normalize(uCam-vec3(o.x,0.,o.y)), x=normalize(cross(vec3(0.,1.,0.),z)), y=cross(z,x); q.p=vec3(o.x,0.,o.y)+(x*cos(a)+y*sin(a))*r; q.b*=uMark; q.sz=.7; gAdd=.6; }
   return q;
@@ -271,7 +281,7 @@ Q atom(vec4 P,vec4 C){
 Q shape(int T,vec4 P,vec4 C){
   if(T==11) return solar(P,C); if(T==12) return ride(P,C); if(T==13) return atom(P,C);
   if(T==1) return flake(P,C); if(T==4) return hole(P,C); if(T==5) return fort(P,C); if(T==10) return wave(P,C); if(T==6) return flower(P,C); if(T==9) return space(P,C);
-  if(T==2){ Q q; q.p=P.xyz; q.c=C.rgb; q.b=C.a*C.a; q.star=0.; q.sz=1.; if(P.w>1.5&&P.w<2.5){ q.star=1.; q.b*=.8+.35*sin(uT*(1.+3.*aR.x)+aR.y*40.); } else { float a=uT*.018; q.p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*q.p.xz; if(P.w>3.5){ q.b*=.75+.25*sin(uT*2.); if(uRoad>0.){ float s=aR.x*2.-1., g=exp(-pow((fract(uT*.22)*2.4-1.2-s)*9.,2.)); q.p=mix(q.p,vec3(s*11.,.35+(aR.y-.5)*.05,(aR.z-.5)*.05),uRoad); q.b=mix(q.b,.2+.7*g,uRoad); q.sz=mix(1.,1.2+g,uRoad); gAdd=.7*uRoad; } } q.p.x*=mix(1.,.03,uSq); q.b*=mix(1.,.3,uSq*uSq); } return q; }
+  if(T==2){ Q q; q.p=P.xyz; q.c=C.rgb; q.b=C.a*C.a; q.star=0.; q.sz=1.; if(P.w>1.5&&P.w<2.5){ q.star=1.; q.b*=.8+.35*sin(uT*(1.+3.*aR.x)+aR.y*40.); } else { float a=-uT*.018; /* ramiona ciągną się z tyłu */ q.p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*q.p.xz; if(P.w>3.5){ q.b*=.75+.25*sin(uT*2.); if(uRoad>0.){ float s=aR.x*2.-1., g=exp(-pow((fract(uT*.22)*2.4-1.2-s)*9.,2.)); q.p=mix(q.p,vec3(s*11.,.35+(aR.y-.5)*.05,(aR.z-.5)*.05),uRoad); q.b=mix(q.b,.2+.7*g,uRoad); q.sz=mix(1.,1.2+g,uRoad); gAdd=.7*uRoad; } } q.p.x*=mix(1.,.03,uSq); q.b*=mix(1.,.3,uSq*uSq); } return q; }
   if(T==3){ Q q; q.p=P.xyz; q.c=C.rgb; q.b=C.a*C.a; q.star=0.; q.sz=1.; if(P.w>3.5){ q.b*=.32+.08*sin(uT*2.); q.c=vec3(1.,.55,.2); q.p*=1.+uEx; } else { q.p*=1.+uEx; float far=length(q.p-uCam), k=uEx*(.72-.45*uDark)*smoothstep(12.,58.,far); q.c=mix(q.c,vec3(1.,.16,.04),clamp(k*1.9,0.,.95)); q.b*=1.-clamp(k*1.3,0.,.97); if(uDark>0.&&aR.x<.45){ float n=smoothstep(.0,.5,C.r-.25); q.c=mix(q.c,vec3(.36,.24,1.),uDark); q.b=mix(q.b,.008+.034*n,uDark); q.sz=mix(1.,9.,uDark*uDark); gAdd=uDark; } } return q; }
   return land(T,P,C);
 }
@@ -355,8 +365,8 @@ const VIEW = {
   blisko:    t => ({ ...night, cam: [1.5 + m.sx * .5 + Math.sin(t * .09) * .15, .85 - m.sy * .12, 5.2], at: [.5, .95, .4], fov: 40, focus: 4.5, aper: 3, expo: 1.1 }),
   platek:    t => ({ flat: 1, occ: .12, fog: 0, cam: [m.sx * .8, -m.sy * .5, W < H ? 12 : 9.4], at: [0, W < H ? -.9 : 0, 0], shift: .14, fov: 42, focus: 9.4, aper: 26, expo: 1.05, size: .024, bloom: .55, zen: [.002, .006, .014], hor: [.004, .009, .015], sun: [0, 0, 0], dir: [0, 0, -1] }),
   neutrina:  t => ({ ...night, cam: [.9 + m.sx * 1.4 + Math.sin(t * .06) * .5, .75 - m.sy * .3, 8.2], at: [.1, 2.5, 0], fov: 50, focus: 8, aper: 4, expo: 1.25, zen: [.0008, .003, .012], hor: [.002, .011, .034], fog: .02 }),
-  galaktyka: t => ({ ...space([.003, .004, .009]), cam: [Math.sin(.5 + m.sx * .35 + t * .012) * 13.2, 6.4 - m.sy * 2.6, Math.cos(.5 + m.sx * .35 + t * .012) * 13.2], at: [0, -.4, 0], shift: .1, fov: 46, focus: 14, aper: 4, expo: .66, size: .021, bloom: .62 }),
-  ziarenko:  t => { const a = Math.log(6.1 / 1.1) / Math.tan(.27) + S.t * .018, x = Math.cos(a) * 6.1, z = Math.sin(a) * 6.1; return { ...space([.003, .004, .009]), cam: [x * 1.35 + m.sx * .5, 1.5 - m.sy * .5, z * 1.35 + .6], at: [x * .9, 0, z * .9], shift: .1, fov: 44, focus: 2.8, aper: 9, expo: .6, size: .011, bloom: .62 }; },
+  galaktyka: t => ({ ...space([.003, .004, .009]), cam: [Math.sin(.5 + m.sx * .35 - t * .012) * 13.2, 6.4 - m.sy * 2.6, Math.cos(.5 + m.sx * .35 - t * .012) * 13.2], at: [0, -.4, 0], shift: .1, fov: 46, focus: 14, aper: 4, expo: .66, size: .021, bloom: .62 }),
+  ziarenko:  t => { const a = Math.log(6.1 / 1.1) / Math.tan(.27) - S.t * .018, x = Math.cos(a) * 6.1, z = Math.sin(a) * 6.1; return { ...space([.003, .004, .009]), cam: [x * 1.35 + m.sx * .5, 1.5 - m.sy * .5, z * 1.35 + .6], at: [x * .9, 0, z * .9], shift: .1, fov: 44, focus: 2.8, aper: 9, expo: .6, size: .011, bloom: .62 }; },
   siec:      t => ({ ...space([.0016, .0018, .005]), cam: [Math.sin(t * .02 + m.sx * .4) * 13, 2.2 - m.sy * 2.4, Math.cos(t * .02 + m.sx * .4) * 13], at: [0, -.3, 0], fov: 58, focus: 13, aper: 5, expo: 1.35, fog: .012, size: .034, bloom: .7 }),
   dziura:    t => { const r = holeR() * BH, a = m.sx * .5 + t * .01, e = .16 - m.sy * .16; return { ...space([.0015, .002, .004]), cam: [Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r, Math.cos(a) * Math.cos(e) * r], at: [0, 0, 0], shift: .12, fov: 36 + 14 * S.dive, focus: r, aper: 0, expo: .74 + .1 * S.dive, size: .024 - .006 * S.dive, bloom: .55 }; },
   fala:      t => ({ occ: .55, fog: .012, cam: [m.sx * 1.5 + Math.sin(t * .06) * .3, (W < H ? 9 : 7) - m.sy * .9, 13.4], at: [0, W < H ? -1.7 : .9, -4], shift: .13, fov: W < H ? 47 : 32, focus: 17, aper: 3, expo: 1.1, size: .026, bloom: .45, zen: [.0012, .003, .008], hor: [.0045, .016, .023], sun: [0, 0, 0], dir: [0, 0, -1] }),
@@ -398,7 +408,7 @@ function draw() {
 
   const pp = points(pool.from, pool.to); gl.useProgram(pp.p); u = pp.u; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(vao(pool.from, pool.to));
   gl.uniformMatrix4fv(u.uV, false, VM); gl.uniformMatrix4fv(u.uPr, false, P); gl.uniformMatrix3fv(u.uTilt, false, tilt); gl.uniform3fv(u.uCam, c); gl.uniform3fv(u.uLamp, lamp);
-  const num = { uMix: pool.t, uT: S.t, uH: H, uFocus: V0.focus, uAper: V0.aper, uExpo: V0.expo, uAng: S.ang * Math.PI / 180, uObs: S.obs, uFog: V0.fog, uSize: V0.size * (LITE ? 1.25 : 1), uOcc: V0.occ, uFire: S.fire, uReveal: S.reveal, uStrike: S.strike, uStrikeK: S.strikeK, uSeed: S.seed, uRing: S.ring, uNeu: S.neu, uSnowT: S.snowT, uMelt: S.melt, uFlT: S.flT, uHoleT: S.holeT, uLock: S.lock, uArm: S.arm, uArmN: S.armN, uAge: S.age, uAsh: S.ash, uPlant: S.plant, uDive: S.dive, uMass: S.mass, uSat: S.sat, uClkA: S.clkA % 6283.1853, uClkB: S.clkB, uWave: S.wave, uHits: S.hits, uKind: S.kind, uVol: S.vol, uSun: S.sun, uYr: S.yr, uMark: S.mark, uEta: S.eta, uTrav: S.trav % 200, uEng: S.eng, uSq: S.sq, uRoad: S.road, uEx: S.ex, uDark: S.dark, uZoom: S.zoom };
+  const num = { uMix: pool.t, uT: S.t, uH: H, uFocus: V0.focus, uAper: V0.aper, uExpo: V0.expo, uAng: S.ang * Math.PI / 180, uObs: S.obs, uFog: V0.fog, uSize: V0.size * (LITE ? 1.25 : 1), uOcc: V0.occ, uFire: S.fire, uReveal: S.reveal, uStrike: S.strike, uStrikeK: S.strikeK, uSeed: S.seed, uRing: S.ring, uNeu: S.neu, uSnowT: S.snowT, uMelt: S.melt, uFlT: S.flT, uHoleT: S.holeT, uLock: S.lock, uArm: S.arm, uArmN: S.armN, uAge: S.age, uAsh: S.ash, uPlant: S.plant, uDive: S.dive, uMass: S.mass, uSat: S.sat, uClkA: S.clkA % 6283.1853, uClkB: S.clkB, uWave: S.wave, uHits: S.hits, uKind: S.kind, uVol: S.vol, uBack: S.back, uSun: S.sun, uYr: S.yr, uMark: S.mark, uEta: S.eta, uTrav: S.trav % 200, uEng: S.eng, uSq: S.sq, uRoad: S.road, uEx: S.ex, uDark: S.dark, uZoom: S.zoom };
   if (u['uPl[0]']) { for (let i = 0; i < 8; i++) { const [r, a] = planetAt(i, S.yr); planets.set([Math.cos(a) * r, -Math.sin(a) * r, a, PLANETS[i][5]], i * 4); } gl.uniform4fv(u['uPl[0]'], planets); }
   if (u.uShot) gl.uniform4fv(u.uShot, flight); if (u['uMan[0]']) gl.uniform2fv(u['uMan[0]'], man); if (u.uPath) { sendPath(S.mass); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, pathTex); gl.uniform1i(u.uPath, 3); }
   for (const k in num) if (u[k]) gl.uniform1f(u[k], num[k]);

@@ -103,11 +103,11 @@ const TX = {
   ale:        ['Ale to Ty się dziwisz. Galaktyki tego nie potrafią.', 'But you are the one who wonders. Galaxies cannot do that.'],
 
   // ---------- 9. ciemność
-  poczatek:   ['Bo wszechświat kiedyś się zaczął. Światło z najdalszych miejsc jeszcze do nas nie doleciało.', 'Because the universe had a beginning. Light from the farthest places has not reached us yet.'],
+  poczatek:   ['Bo wszechświat kiedyś się zaczął. Światło z najdalszych miejsc nie zdążyło do nas dolecieć.', 'Because the universe had a beginning. Light from the farthest places has not had time to reach us.'],
   h_rosnie:   ['Kliknij, a przyspieszymy czas.', 'Click, and we will speed up time.'],
   h_rosnie_t: ['Dotknij, a przyspieszymy czas.', 'Tap, and we will speed up time.'],
   rosnie:     ['Wszechświat rośnie! Galaktyki odsuwają się od siebie, a ich światło po drodze się rozciąga.', 'The universe is growing! Galaxies drift apart, and their light gets stretched on the way.'],
-  gasna:      ['Czasem tak bardzo, że nasze oczy już go nie widzą.', 'Sometimes so much that our eyes can no longer see it.'],
+  gasna:      ['Czasem tak bardzo, że nasze oczy już go nie widzą. A z najdalszych miejsc nie doleci do nas nigdy.', 'Sometimes so much that our eyes can no longer see it. And from the farthest places it will never reach us.'],
   energiac:   ['Rośnie coraz szybciej i nikt nie wie dlaczego. Nazwaliśmy to ciemną energią.', 'It is growing faster and faster, and nobody knows why. We named it dark energy.'],
   materia:    ['Jest jeszcze ciemna materia. Nie świeci, ale trzyma galaktyki razem.', 'There is dark matter too. It does not shine, but it holds galaxies together.'],
   piec:       ['Wszystko, co znamy, czyli gwiazdy, drzewa i Ty, to tylko jedna dwudziesta wszechświata.', 'Everything we know, the stars, the trees and you, is only one twentieth of the universe.'],
@@ -123,6 +123,7 @@ const TX = {
 
   // ---------- 11. czarna dziura
   dziura:     ['Wtedy robi się dół tak głęboki, że nie ucieknie z niego nawet światło. To czarna dziura.', 'Then you get a pit so deep that not even light can climb out. That is a black hole.'],
+  tyl:        ['Ten świetlisty łuk nad nią to tył dysku z gorącego gazu. Dziura tak zagina światło, że widać, co jest za nią!', 'That glowing arch above it is the back of a disc of hot gas. The hole bends light so much that you can see what is behind it!'],
   przyda:     ['Przyda nam się! Żeby zwolnić czas, nie trzeba tu nawet pędzić. Drzewo będzie rosło sto lat, a nam miną sekundy.', 'We can use it! Here you do not even have to race to slow down time. The tree will grow for a hundred years while only seconds pass for us.'],
   h_nurkuj:   ['Przytrzymaj, żeby podlecieć bliżej. W lesie zaczną mijać lata.', 'Press and hold to fly closer. In the forest, years will start to pass.'],
   spi:        ['Ziarno jeszcze śpi. Trzymaj dalej.', 'The seed is still asleep. Keep holding.'],
@@ -136,7 +137,8 @@ const TX = {
 
   // ---------- 12. atom
   dziel:      ['Weźmy okruszek ziarna i zaglądajmy coraz głębiej. To jest atom.', 'Let us take a crumb of the seed and look deeper and deeper. This is an atom.'],
-  mgla:       ['Ta mgiełka to elektrony. Każdy jest trochę tu i trochę tam.', 'This mist is made of electrons. Each one is a little bit here and a little bit there.'],
+  mgla:       ['Ta mgiełka to elektrony. Żaden nie ma jednego miejsca. Każdy jest trochę tu i trochę tam.', 'This mist is made of electrons. None of them has one place. Each is a little bit here and a little bit there.'],
+  budulec:    ['A jednak z takich mgiełek zbudowane jest wszystko, czego dotykasz. Nawet najtwardszy kamień.', 'And yet everything you touch is built of such mists. Even the hardest stone.'],
   h_glebiej:  ['Kliknij, żeby zajrzeć do środka.', 'Click to look inside.'],
   h_glebiej_t:['Dotknij, żeby zajrzeć do środka.', 'Tap to look inside.'],
   jadro:      ['To jądro. Gdyby atom był wielki jak stadion, ono byłoby jak ziarnko grochu.', 'This is the nucleus. If the atom were as big as a stadium, the nucleus would be the size of a pea.'],
@@ -346,12 +348,15 @@ const GLEBIEJ = {
      'Real space is not a flat grid and there is no pit underneath it. It bends in three dimensions together with time, and it is mostly the bending of time that turns a satellite. Clocks near the Earth also slow down far less than shown here.']
   ],
   dziura: [
+    ['Skąd się bierze czarna dziura', 'Where a black hole comes from',
+     'Kiedy wielkiej gwieździe kończy się paliwo, jej środek zapada się pod własnym ciężarem. Grawitacja zgniata nawet atomy i zostaje kulka gęsta jak jądro atomu, czyli gwiazda neutronowa. Jeśli i ona nie wytrzyma ciężaru, powstaje czarna dziura.',
+     'When a huge star runs out of fuel, its core collapses under its own weight. Gravity crushes even the atoms, and what is left is a ball as dense as an atomic nucleus: a neutron star. If that cannot bear the weight either, a black hole is born.'],
     ['Twoja głowa jest starsza od stóp', 'Your head is older than your feet',
      'Im wyżej, tym szybciej płynie czas. Najlepsze zegary wyczuwają już różnicę wysokości mniejszą niż milimetr. Przez całe życie Twoja głowa wyprzedza stopy o mniej niż jedną milionową sekundy. To niewiele, ale naprawdę.',
      'The higher you are, the faster time runs. The best clocks can sense a height difference of less than a millimetre. Over a whole lifetime your head gets ahead of your feet by less than a millionth of a second. It is not much, but it is real.'],
     ['Co tu jest policzone', 'What is calculated here',
-     'Światło wokół czarnej dziury biegnie po torach wyliczonych z równań Einsteina. Jaśniejsza strona dysku pędzi w Twoją stronę. Zegary też liczą naprawdę: przy czarnej dziurze ze środka naszej Galaktyki rok na sekundę oznacza zawis około 800 metrów nad horyzontem.',
-     'Light around the black hole follows paths computed from Einstein’s equations. The brighter side of the disc is racing towards you. The clocks are real too: at the black hole in the centre of our Galaxy, a year per second means hovering about 800 metres above the horizon.'],
+     'Światło wokół czarnej dziury biegnie po torach wyliczonych z równań Einsteina. Dlatego nad dziurą widać tył dysku, a pod nią jego spód. Cienki pierścień to światło, które po drodze obiegło ją prawie dookoła. Jaśniejsza strona dysku pędzi w Twoją stronę. Zegary też liczą naprawdę: przy czarnej dziurze ze środka naszej Galaktyki rok na sekundę oznacza zawis około 800 metrów nad horyzontem.',
+     'Light around the black hole follows paths computed from Einstein’s equations. That is why you see the back of the disc above the hole and its underside below. The thin ring is light that went almost all the way around on its way here. The brighter side of the disc is racing towards you. The clocks are real too: at the black hole in the centre of our Galaxy, a year per second means hovering about 800 metres above the horizon.'],
     ['Co jest naciągane', 'What is stretched',
      'Najbliższa potwierdzona czarna dziura leży około 650 lat świetlnych stąd, a w grudniu 2026 roku ogłoszono kolejną, odległą o 420. Sama podróż zajęłaby więc w lesie całe stulecia. Żaden statek nie utrzymałby się tak blisko. Nie byłoby też takiego widoku: całe niebo skurczyłoby się do małego koła nad głową.',
      'The nearest confirmed black hole is about 650 light years away, and in December 2026 another was announced at 420. So the trip alone would take centuries in the forest. No ship could hover that close. The view would be different too: the whole sky would shrink to a small circle above your head.']
@@ -364,8 +369,8 @@ const GLEBIEJ = {
      'Nie wiadomo. W zderzeniach cząstek sprawdzono, że kwark musi być ponad tysiąc razy mniejszy od protonu, i wciąż wygląda jak punkt. Trzy kwarki to też uproszczenie: wokół nich bez przerwy pojawiają się i znikają inne cząstki.',
      'We do not know. Particle collisions show that a quark must be over a thousand times smaller than a proton, and it still looks like a point. Three quarks are a simplification too: other particles keep appearing and vanishing around them.'],
     ['Elektron nie krąży jak planeta', 'An electron does not orbit like a planet',
-     'Atom rysuje się czasem jak mały Układ Słoneczny. Naprawdę elektron jest rozmyty, a gęstsza mgiełka pokazuje, gdzie najłatwiej go znaleźć. To atom węgla, a kropki w mgiełce wylosował wzór z mechaniki kwantowej.',
-     'Atoms are sometimes drawn like tiny solar systems. In truth an electron is smeared out, and the denser mist shows where you are most likely to find it. This is a carbon atom, and the dots in the mist were drawn using a formula from quantum mechanics.'],
+     'Atom rysuje się czasem jak mały Układ Słoneczny. Naprawdę elektron jest rozmyty, a gęstsza mgiełka pokazuje, gdzie najłatwiej go znaleźć. Mgiełki sąsiednich atomów nie chcą na siebie wejść, dlatego podłoga Cię trzyma. To atom węgla, a kropki w mgiełce wylosował wzór z mechaniki kwantowej.',
+     'Atoms are sometimes drawn like tiny solar systems. In truth an electron is smeared out, and the denser mist shows where you are most likely to find it. The mists of neighbouring atoms refuse to overlap, and that is why the floor holds you up. This is a carbon atom, and the dots in the mist were drawn using a formula from quantum mechanics.'],
     ['Co to jest kwant?', 'What is a quantum?',
      'To nie najmniejsza rzecz, tylko najmniejsza porcja. Światło też przychodzi w porcjach i nie da się dostać połowy jednej z nich. Taka porcja światła nazywa się foton.',
      'It is not the smallest thing, but the smallest portion. Light comes in portions too, and you cannot get half of one. Such a portion of light is called a photon.']

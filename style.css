@@ -48,7 +48,7 @@ nav button[aria-current=true] { color:var(--seed); }
 #tools button { font-size:clamp(16px,.85vw,26px); color:var(--bone); opacity:.6; transition:opacity .3s; text-shadow:0 0 8px var(--night),0 0 3px var(--night); }
 #tools button:hover,#tools button:focus-visible { opacity:1; }
 
-#deep { position:fixed; inset:0; display:grid; align-content:center; padding:72px var(--side); overflow:auto; background:rgba(4,7,11,.62); opacity:0; visibility:hidden; transition:opacity .7s,visibility 0s .7s; }
+#deep { position:fixed; inset:0; display:grid; grid-template-columns:minmax(0,1fr); align-content:center; padding:72px var(--side); overflow:auto; background:rgba(4,7,11,.62); opacity:0; visibility:hidden; transition:opacity .7s,visibility 0s .7s; }
 #deep.on { opacity:1; visibility:visible; transition:opacity .7s; }
 #facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:44px clamp(36px,4.5vw,88px); max-width:1900px; }
 #facts h2 { font-weight:400; font-size:clamp(23px,1.75vw,40px); line-height:1.25; margin-bottom:12px; color:var(--seed); text-wrap:balance; }

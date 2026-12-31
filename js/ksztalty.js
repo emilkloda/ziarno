@@ -222,6 +222,7 @@ function makeWave() {
 function makeTrunks() {
   const f = new Shape();
   while (f.n < SEED) f.put(G() * .1, G() * .1, G() * .1, 5, 1, .66, .3, .7);
+  for (let i = 0; i < 11000 * Q; i++) f.put(G() * .1, G() * .1, G() * .1, 5.2, 1, .66, .3, .7); // reszta mgiełki elektronu, znika po podejrzeniu
   const trunks = [[0, .7], [-.9, .44], [.9, .46]]; for (let i = 0; i < 9; i++) { const x = SLIT + 1.34 + i * 1.02 + (R() - .5) * .1; trunks.push([x, .5 + R() * .1], [-x, .5 + R() * .1]); }
   const per = Math.floor(128000 * Q / trunks.length);
   for (const [x, r] of trunks) { const id = x * 31, zo = (R() - .5) * .14; for (let k = 0; k < per; k++) {

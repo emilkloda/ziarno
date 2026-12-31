@@ -113,13 +113,13 @@ const CH = [
     await say('wygina', 0, .5); more('grawitacja'); await say('dookola', 0, .8); ease('wave', 1, 2.5); await say('zegarki', 0, 2.5);
   } },
   { id: 'dziura', q: 'p_ciezkie', snd: 'dziura', shape: HOLE, view: 'dziura', pre: {}, async go(cut) {
-    S.dive = 0; if (!cut) { S.mass = 1; await ease('mass', 2, 3.4, t => t * t).done(); } await enter(HOLE, 'dziura', 5.5, cut); await wait(cut ? 2.2 : 3.8); await say('dziura', 0, .4); await show('przyda'); more('dziura'); await beat(3.5);
+    S.dive = S.back = 0; if (!cut) { S.mass = 1; await ease('mass', 2, 3.4, t => t * t).done(); } await enter(HOLE, 'dziura', 5.5, cut); await wait(cut ? 2.2 : 3.8); await say('dziura', 0, .4); ease('back', 1, 1.6); await say('tyl', 0, .8); ease('back', 0, 2); await show('przyda'); more('dziura'); await beat(3.5);
     dive = { T: 0, you: 0, they: 0, ev: -1, evAt: -9, rate: 1 }; mode = 'hold'; clk('uciebie', 'wlesie'); $('clocks').classList.add('on'); hint('h_nurkuj');
     await until(() => dive.T <= 0 && dive.they > YEAR && dive.done); mode = ''; hint(); years = Math.floor(dive.they / YEAR); dove = true; dive = null; Snd.dive(0, 0);
     await say('zegar', 0, .8);
-  }, async out() { $('clocks').classList.remove('on'); dive = null; Snd.dive(0, 0); S.dive = 0; } },
+  }, async out() { $('clocks').classList.remove('on'); dive = null; Snd.dive(0, 0); S.dive = S.back = 0; } },
   { id: 'atom', q: 'p_male', snd: 'atom', shape: ATOM, view: 'atom', pre: {}, async go(cut) {
-    S.zoom = 0; await enter(ATOM, 'atom', 6.5, cut); await wait(cut ? 2.2 : 3.6); await say('dziel', 0, .6); await say('mgla', 0, .4); hint('h_glebiej'); await press(); hush(); Snd.plant();
+    S.zoom = 0; await enter(ATOM, 'atom', 6.5, cut); await wait(cut ? 2.2 : 3.6); await say('dziel', 0, .6); await say('mgla', 0, .4); await say('budulec', 0, .4); hint('h_glebiej'); await press(); hush(); Snd.plant();
     await ease('zoom', 1, 5.5).done(); await say('jadro', 0, .8); hint('h_glebiej2'); await press(); hush(); Snd.plant(); more('atom');
     await ease('zoom', 2, 5).done(); await say('kwarki', 0, .8); hint('h_glebiej3'); await press(); hush(); ease('zoom', 2.35, 1.3); Snd.strike(.25); await wait(1.1); ease('zoom', 2, 2.6); await say('dno', 0, .8); await say('czastki', 0, .8);
   } },
@@ -130,7 +130,7 @@ const CH = [
     ease('wave', 1, 3); await say('fale', 0, 1.2); await say('naraz', 0, .6); hush(); hint('h_fala');
     let since = 0; light = true; m.on = false; // latarka zapala się dopiero, gdy widz sam poruszy kursorem
     each = dt => { const k = S.obs > .5 ? 2 : 1; if (k !== S.kind) { S.kind = k; S.hits = 0; flight[0] = 2; } S.hits = Math.min(5000, S.hits + dt * (300 + S.hits * 1.2)); if (S.obs > .8) since += dt; part = since / 2.6;
-      if (flight[0] >= 1) { const n = ((S.hits + 250) * Math.exp(1.2 * .55) - 250) * .93; aim(k, n < 5000 ? n : 1 + Math.random() * 4999); } flight[0] = Math.min(1, flight[0] + dt / .55); };
+      if (flight[0] >= 1) { const n = ((S.hits + 250) * Math.exp(1.2 * .95) - 250) * .93; aim(k, n < 5000 ? n : 1 + Math.random() * 4999); } flight[0] = Math.min(1, flight[0] + dt / .95); };
     mode = 'find'; await until(() => since > 2.6); mode = ''; hint(); await say('slad', 0, 1.2); await say('ktoredy', 0, .6); await say('zawsze', 0, .6); await say('spor'); await say('wolno', 0, .5);
   }, async out() { light = false; each = null; flight[0] = 2; } },
   { id: 'slonecznik', q: 'p_kwiat', snd: 'slonecznik', shape: FLOWER, view: 'slonecznik', pre: {}, async go(cut) {
@@ -175,7 +175,7 @@ async function volley(kind, goal, key) {
     if (v.auto) { v.auto += dt; const was = Math.floor(S.hits); S.hits = Math.min(goal, count(v.auto)); v.snd -= dt;
       if (!kind) { S.vol = v.auto; if (Math.floor(S.hits) > was && v.snd <= 0) { v.snd = .11; Snd.hit(0); } } // śnieżki: każda leci osobno
       else { S.wave = Math.max(S.wave, .42 * clamp((v.auto - .4) / 2.4)); v.dur = .5; if (flight[0] >= 1 && S.hits < goal) { aim(kind, Math.min(goal, count(v.auto + .5))); Snd.hit(kind); } } return; }
-    if (v.idle > 5) v.want = 2; if (flight[0] >= 1) { if (v.n >= MAN) { v.auto = .01; mode = ''; hint(); hush(); } else if (v.want > 0) { kind ? aim(kind, S.hits + .5) : tossAt(v.n, v.want === 1 ? v.x : 0); v.want = 0; v.idle = 0; v.n++; Snd.toss(kind); } } };
+    if (v.idle > 5) v.want = 2; if (flight[0] >= 1) { if (v.n >= MAN) { v.auto = .01; mode = ''; hint(); hush(); } else if (v.want > 0) { kind ? aim(kind, S.hits + .5) : tossAt(v.n, v.want === 1 ? v.x : 0); if (kind) v.dur = [2.9, 2.3, 1.8, 1.4, 1.4][v.n]; v.want = 0; v.idle = 0; v.n++; Snd.toss(kind); } } };
   await until(() => S.hits >= goal && (flight[0] >= 1 || !kind)); each = null; flight[0] = 2; await wait(.5);
 }
 const panel = (id, on) => { const e = $(id); if (on) { e.classList.add('in'); void e.offsetWidth; e.classList.add('on'); } else { e.classList.remove('on'); setTimeout(() => { if (!e.classList.contains('on')) e.classList.remove('in'); }, 1200); } document.body.classList.toggle('typing', on && id === 'ask'); };
